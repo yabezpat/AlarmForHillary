@@ -1,0 +1,185 @@
+package com.example.alarmforhillary
+
+import android.content.Context
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.random.Random
+
+/* true HANYA untuk tes. Ubah ke false sebelum APK dikirim! */
+const val PRATINJAU = true
+
+val Marun = Color(0xFF8E1B2C)
+val Krem = Color(0xFFFFF6E9)
+val Emas = Color(0xFFC9982E)
+
+@Composable
+fun NatalTheme(content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = lightColorScheme(
+        primary = Marun, onPrimary = Color.White, secondary = Emas,
+        background = Krem, surface = Krem, onSurface = Color(0xFF3A1F1F)
+    ),
+    content = content
+)
+
+fun isNatal(): Boolean {
+    val t = LocalDate.now()
+    return PRATINJAU || (t.monthValue == 12 && t.dayOfMonth == 25)
+}
+
+private fun prefs(c: Context) = c.getSharedPreferences("kado", Context.MODE_PRIVATE)
+fun kadoSudahDibuka(c: Context) = prefs(c).getInt("tahun", 0) == LocalDate.now().year
+
+fun sapaan() = when (LocalTime.now().hour) {
+    in 4..10 -> "Selamat pagi"
+    in 11..14 -> "Selamat siang"
+    in 15..17 -> "Selamat sore"
+    else -> "Selamat malam"
+}
+
+fun hitungMundur(jam: Int, menit: Int, sekarang: Long): String {
+    val n = java.util.Calendar.getInstance().apply { timeInMillis = sekarang }
+    val kini = n.get(java.util.Calendar.HOUR_OF_DAY) * 60 + n.get(java.util.Calendar.MINUTE)
+    var sisa = (jam * 60 + menit - kini + 1440) % 1440
+    if (sisa == 0) sisa = 1440
+    return "Alarm bunyi dalam ${sisa / 60} jam ${sisa % 60} menit"
+}
+
+@Composable
+fun Salju() {
+    val serpih = remember { List(45) { Triple(Random.nextFloat(), Random.nextFloat(), 3f + Random.nextFloat() * 6f) } }
+    val t by rememberInfiniteTransition(label = "salju").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "jatuh"
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        serpih.forEach { (x, y, r) ->
+            drawCircle(Color(0x99A9C8E8), r, Offset(x * size.width, ((y + t) % 1f) * size.height))
+        }
+    }
+}
+
+@Composable
+fun Progres(stage: Stage) {
+    val n = stage.ordinal // TYPING = 1 ... VOICE = 4
+    Text("Misi $n dari 4", color = Marun, style = MaterialTheme.typography.titleMedium)
+    Text("🎁".repeat(n - 1) + "⬜".repeat(5 - n), style = MaterialTheme.typography.headlineSmall)
+}
+
+/** Kolom ketik anti-paste. */
+@Composable
+fun NoPasteField(target: String, onDone: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            if (it.length - text.length <= 1) {
+                text = it
+                if (it.trim().equals(target, ignoreCase = true)) onDone()
+            }
+        },
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Ketik di sini beb...") }
+    )
+}
+
+/** Muncul setelah 45 detik kalau kamera atau mic bermasalah. */
+@Composable
+fun Cadangan(onDone: () -> Unit) {
+    var tampil by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(45_000); tampil = true }
+    if (tampil) {
+        Text("Bermasalah? Ketik: SAYA SUDAH BANGUN", textAlign = TextAlign.Center)
+        NoPasteField("SAYA SUDAH BANGUN", onDone)
+    }
+}
+
+@Composable
+fun TombolDarurat(onStop: () -> Unit) {
+    Text(
+        "Darurat: tahan 10 detik untuk mematikan",
+        color = Color.Gray,
+        modifier = Modifier.padding(16.dp).pointerInput(Unit) {
+            detectTapGestures(onPress = {
+                if (withTimeoutOrNull(10_000) { tryAwaitRelease() } == null) onStop()
+            })
+        }
+    )
+}
+
+@Composable
+fun Penutup(onTutup: () -> Unit) {
+    val ctx = LocalContext.current
+    if (!isNatal()) {
+        Text("Misi selesai! Selamat beraktivitas, Queen 💛", textAlign = TextAlign.Center)
+        Button(onClick = onTutup) { Text("Tutup") }
+        return
+    }
+    LaunchedEffect(Unit) { prefs(ctx).edit().putInt("tahun", LocalDate.now().year).apply() }
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Text(SURAT, Modifier.padding(20.dp))
+    }
+    Galeri()
+    Button(onClick = onTutup) { Text("Tutup") }
+}
+
+/** Membaca foto1..foto6 dari res/drawable. Foto yang belum ada dilewati. */
+@Composable
+fun Galeri() {
+    val ctx = LocalContext.current
+    val foto = remember {
+        (1..6).map { ctx.resources.getIdentifier("foto$it", "drawable", ctx.packageName) }.filter { it != 0 }
+    }
+    if (foto.isEmpty()) return
+    val pager = rememberPagerState { foto.size }
+    HorizontalPager(pager, Modifier.fillMaxWidth().height(420.dp)) { i ->
+        Image(painterResource(foto[i]), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
+    }
+    Text("← geser →  ${pager.currentPage + 1}/${foto.size}", color = Emas, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    Text("Btw, cuma dikit foto foto ta' jer wkwkwk.. tahun depan banyakin dehh", textAlign = TextAlign.Center)
+}
+
+val SURAT = """
+Selamat Natal, Queen Hillary 🎄
+
+-- First, sebelum mu baca, kalau misal lagi nda sempat ko baca i karna sibuk atau buru-buru ke gereja, nanti pi mu baca, ada ji di halaman utama alarmnya, tapi eksklusif hari ini ji bisa mu baca. Jadi kalau belum siap baca, baca nanti ajaa --
+
+Ehehe Sorry pagi-pagi sudah disuruh ngetik, jawab quiz, selfie, sampai teriak-teriak..
+
+Nah btw akhirnya sudah selesai alarmnya. Bebas sih mau mu pake lagi atau nda, soalnya terlalu ribet alarmnya hehe.
+Selain buat ribet ko setiap pagi wkwkw, ini aplikasi kubikin karnaa -- ceritanya ku bantu bangunkann ko setiap pagi gitulaa awikwok, tapi Yabes versi aplikasi gitu anjas... ya selain itu, karna mubilang juga kalau sulit koo bangun.. nda kutau sebenarnya bisa ji kah na bantu betul ko ini alarm, karna ya namanya juga alarm, yang bikin ki bangun suaranya, bukan fitur nya akwokawo.. tapi ya gitulahh, biar lebih cepat ko segarr kalo bangunnn...
+
+Batewe, Tengkiuu sekalii sudah support na selaluu, bantu sesuatu, temani main, temani kerja tugas, telponann, dengar bualan/omongan nda jelasku dan yaa banyak lagii dehh. Tengkiuu sudah selalu bikin na semangat.. biasa betmut dan malas bang mo lakukan sesuatu itu tapi selalu na semangatt kalau chattingg ki lagi hehe wkwkwk.  -- Kuingat oji warna hp ku yang bikin ko liat na wkwkwk, dan kek beryukur na karna ini warna hp bisa bawa ko ke saya aowkoaw,, hal paling kusyukuri tahun inii.
+
+Maaf sekalii kalau ada kesalahan-kesalahanku, kata-kataku yang bikin ko tersinggung, sesuatu yang bikin risih koo, mungkin pernah na bikin ko cemburuu, atau kesalahan-kesalahan lain baik yang kecil maupun yang besar. Maaf sekali, tidak pernah na berniat buat bikin perasaanmu jadi jelek, always try to make you feel good and more.. Kalau ada kesalahanku, mungkin bisa langsung bilang aja, atau ada apa yang mu rasakan, bilang aja, cerita aja, bakal ku respon jii, nda usah malu beb...
+
+Ending, -- Semoga Natal ini membawa damai dan sukacita buat Hileri, Jeje, dan Papa. Semoga sehat selalu,  dilancarkan selalu yang dikerjakan, SEMOGA DITERIMA DI UNER, dannn semoga masih bisa na kasih ko hadiah di Natal-Natal selanjutnyaa hehe...
+
+Maaf kalau terkesan lebayy hehe...
+Itu aja, makasihh banyakk atas semuanyaaa🫰
+
+Lovv
+Yabes😺
+""".trim()

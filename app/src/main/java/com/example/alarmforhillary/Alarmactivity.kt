@@ -1,0 +1,400 @@
+package com.example.alarmforhillary
+
+import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
+import java.io.File
+import kotlin.random.Random
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.draw.clipToBounds
+
+const val TARGET_SENTENCE = "HILLARY SIAP BANGUN DAN TIDAK AKAN TIDUR KEMBALI"
+const val TARGET_VOICE = "Hore lesgo lesgo gas"
+
+class AlarmActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        // Tombol Back diabaikan
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { /* tidak melakukan apa-apa */ }
+        })
+
+        setContent { NatalTheme { AlarmScreen(this) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Screen pinning: hanya aktif jika pengguna menyalakan "Sematkan layar" di Pengaturan HP
+        if (AlarmState.ringing.value) {
+            try { startLockTask() } catch (_: Exception) { }
+        }
+    }
+}
+
+@Composable
+fun AlarmScreen(activity: ComponentActivity) {
+    val ringing by AlarmState.ringing.collectAsState()
+    val stage by AlarmState.stage.collectAsState()
+
+    // Alarm selesai (misi tuntas atau lewat 5 menit) -> tutup layar
+    var selesai by remember { mutableStateOf(false) }
+
+    LaunchedEffect(ringing) {
+        if (!ringing && !selesai) {
+            try { activity.stopLockTask() } catch (_: Exception) { }
+            activity.finishAndRemoveTask()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Krem)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (selesai) {
+                LaunchedEffect(Unit) { try { activity.stopLockTask() } catch (_: Exception) { } }
+                Penutup { activity.finishAndRemoveTask() }
+            } else {
+                if (stage != Stage.RING) Progres(stage)
+                when (stage) {
+                    Stage.RING -> RingStage { AlarmState.stage.value = Stage.TYPING }
+
+                    Stage.TYPING -> TypingStage {
+                        AlarmState.quizIndex = Random.nextInt(QuizData.items.size)
+                        AlarmState.stage.value = Stage.QUIZ
+                        AlarmService.sendSong(activity, 2)
+                    }
+
+                    Stage.QUIZ -> QuizStage {
+                        AlarmState.stage.value = Stage.SCAN
+                        AlarmService.sendSong(activity, 3)
+                    }
+
+                    Stage.SCAN -> SelfieStage {
+                        AlarmState.stage.value = Stage.VOICE
+                        AlarmService.sendSong(activity, 3, duck = true) // lagu dikecilkan agar mic jelas
+                    }
+
+                    Stage.VOICE -> VoiceStage {
+                        selesai = true
+                        AlarmService.sendStop(activity)
+                    }
+                }
+                TombolDarurat { AlarmService.sendStop(activity) }
+            }
+        }
+        Salju()
+    }
+}
+
+/* ===================== Tahap 0: layar alarm berbunyi ===================== */
+@Composable
+fun RingStage(onStart: () -> Unit) {
+    Text("ALARM FOR HILLARY", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    // Taruh gambar kamu di res/drawable/alarm_image.png (atau .jpg)
+    Image(
+        painter = painterResource(R.drawable.alarm_image),
+        contentDescription = null,
+        modifier = Modifier.fillMaxWidth().height(320.dp),
+        contentScale = ContentScale.Fit
+    )
+    Text("Waktunya bangun, Queen Hillary!", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+    Button(onClick = onStart) { Text("MULAI MISI") }
+}
+
+/* ===================== Misi 1: ketik kalimat ===================== */
+@Composable
+fun TypingStage(onDone: () -> Unit) {
+    Text("Ketik kalimat ini!", style = MaterialTheme.typography.titleLarge)
+    Text(TARGET_SENTENCE, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    NoPasteField(TARGET_SENTENCE, onDone)
+}
+
+/* ===================== Misi 2: quiz ===================== */
+@Composable
+fun QuizStage(onDone: () -> Unit) {
+    val quiz = QuizData.items[AlarmState.quizIndex.coerceIn(0, QuizData.items.lastIndex)]
+    var answer by remember { mutableStateOf("") }
+    var feedback by remember { mutableStateOf("") }
+    var correct by remember { mutableStateOf(false) }
+
+    LaunchedEffect(correct) {
+        if (correct) {
+            delay(1500)
+            onDone()
+        }
+    }
+
+    Text("Sekarang Quizz!", style = MaterialTheme.typography.titleLarge)
+    Text(quiz.question, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    OutlinedTextField(
+        value = answer,
+        onValueChange = { answer = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Jawab di sini beb...") },
+        enabled = !correct
+    )
+    Button(
+        enabled = !correct,
+        onClick = {
+            if (quiz.answers.contains(answer.trim())) {
+                feedback = "[NAIZZ COCOKS]"
+                correct = true
+            } else {
+                feedback = quiz.wrongText
+                answer = ""
+            }
+        }
+    ) { Text("JAWAB") }
+    if (feedback.isNotEmpty()) {
+        Text(feedback, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
+}
+
+/* ===================== Misi 3: selfie ===================== */
+@Composable
+fun SelfieStage(onDone: () -> Unit) {
+    var done by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    Text("Selfie yukks! Tenang, nda bakal terkirim ji ke HP ku hasil selfienyaa", style = MaterialTheme.typography.titleLarge)
+    Text("Buka mata lebar-lebar, jangan lupa senyum maniez", textAlign = TextAlign.Center)
+    PermissionGate(android.Manifest.permission.CAMERA) {
+        SelfieCamera(
+            onStatus = { status = it },
+            onCaptured = {
+                if (!done) {
+                    done = true
+                    onDone()
+                }
+            }
+        )
+    }
+    if (status.isNotEmpty()) Text(status, textAlign = TextAlign.Center)
+    Cadangan(onDone)
+}
+
+@Composable
+fun SelfieCamera(onStatus: (String) -> Unit, onCaptured: () -> Unit) {
+    val activity = LocalActivity.current as ComponentActivity
+    val previewView = remember {
+        PreviewView(activity).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+    val imageCapture = remember {
+        ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+    }
+
+    DisposableEffect(Unit) {
+        val providerFuture = ProcessCameraProvider.getInstance(activity)
+        providerFuture.addListener({
+            val provider = providerFuture.get()
+            val preview = Preview.Builder().build()
+                .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            provider.unbindAll()
+            provider.bindToLifecycle(activity, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture)
+        }, ContextCompat.getMainExecutor(activity))
+
+        onDispose {
+            try { providerFuture.get().unbindAll() } catch (_: Exception) { }
+        }
+    }
+
+    AndroidView(
+        factory = { previewView },
+        modifier = Modifier.fillMaxWidth().height(380.dp).clipToBounds()
+    )
+    Button(onClick = {
+        val file = File(activity.cacheDir, "selfie_${System.currentTimeMillis()}.jpg")
+        val options = ImageCapture.OutputFileOptions.Builder(file).build()
+        imageCapture.takePicture(
+            options,
+            ContextCompat.getMainExecutor(activity),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                    file.delete()
+                    onStatus("Cantikkk nyaa!")
+                    onCaptured()
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    onStatus("Gagal mengambil foto, ayok coba lagi.")
+                }
+            }
+        )
+    }) { Text("=> PRESS HERE TO SELFIE <=") }
+}
+
+/* ===================== Misi 4: ucapkan kalimat ===================== */
+@Composable
+fun VoiceStage(onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    var status by remember { mutableStateOf("Tekan tombolnya, terus ngomong: \"$TARGET_VOICE\"") }
+    var listening by remember { mutableStateOf(false) }
+    val recognizer = remember { SpeechRecognizer.createSpeechRecognizer(ctx) }
+    DisposableEffect(Unit) { onDispose { recognizer.destroy() } }
+
+    Text("Next Mission, Ucapkan!", style = MaterialTheme.typography.titleLarge)
+    Text("\"$TARGET_VOICE\"", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+
+    PermissionGate(android.Manifest.permission.RECORD_AUDIO) {
+        Button(
+            enabled = !listening,
+            onClick = {
+                if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
+                    status = "Layanan pengenalan suara tidak tersedia di HP ini."
+                    return@Button
+                }
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                }
+                recognizer.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) { status = "Mendengarkan... ayo teriak!\nSuaranya harus keras Queen" }
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onPartialResults(partialResults: Bundle?) {}
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                    override fun onError(error: Int) {
+                        listening = false
+                        status = when (error) {
+                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                                "Suaranya nda kedengaran, coba lebih keras! (kode $error)"
+                            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                                "Internetnya belum nyala Queen. (kode $error)"
+                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                                "Izin micnya belum dikasih Queen. (kode $error)"
+                            else -> "Gagal mengenali suara, coba lagi Queen. (kode $error)"
+                        }
+                    }
+                    override fun onResults(results: Bundle?) {
+                        listening = false
+                        val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                        if (list.any { matchesVoice(it) }) {
+                            status = "MANGTAFF!"
+                            onDone()
+                        } else {
+                            status = "Terdengar: \"${list.firstOrNull() ?: "-"}\". Coba lagi, lebih semangattt!"
+                        }
+                    }
+                })
+                listening = true
+                recognizer.startListening(intent)
+            }
+        ) { Text(if (listening) "MENDENGARKAN..." else "MULAI BICARA") }
+    }
+    Text(status, textAlign = TextAlign.Center)
+    Cadangan(onDone)
+}
+
+/* ===================== Bantuan ===================== */
+
+/** Toleran terhadap variasi ejaan hasil speech-to-text ("les go", "let's go", dll). */
+fun matchesVoice(heard: String): Boolean {
+    fun norm(s: String) = s.lowercase().filter { it.isLetter() }
+    return similarity(norm(heard), norm(TARGET_VOICE)) >= 0.75
+}
+
+fun similarity(a: String, b: String): Double {
+    val dp = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        var prev = dp[0]
+        dp[0] = i
+        for (j in 1..b.length) {
+            val tmp = dp[j]
+            dp[j] = minOf(dp[j] + 1, dp[j - 1] + 1, prev + if (a[i - 1] == b[j - 1]) 0 else 1)
+            prev = tmp
+        }
+    }
+    return 1.0 - dp[b.length].toDouble() / maxOf(a.length, b.length, 1)
+}
+
+@Composable
+fun PermissionGate(permission: String, content: @Composable () -> Unit) {
+    val ctx: Context = LocalContext.current
+    var granted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    if (granted) {
+        content()
+    } else {
+        Text("Misi ini butuh izin.", textAlign = TextAlign.Center)
+        Button(onClick = { launcher.launch(permission) }) { Text("BERI IZIN") }
+    }
+}
