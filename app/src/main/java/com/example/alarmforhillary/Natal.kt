@@ -46,7 +46,7 @@ fun NatalTheme(content: @Composable () -> Unit) = MaterialTheme(
 
 fun isNatal(): Boolean {
     val t = LocalDate.now()
-    return PRATINJAU || (t.monthValue == 12 && t.dayOfMonth == 25)
+    return PRATINJAU || (t.monthValue == 12 && t.dayOfMonth in 25..26)
 }
 
 private fun prefs(c: Context) = c.getSharedPreferences("kado", Context.MODE_PRIVATE)
@@ -111,8 +111,8 @@ fun Cadangan(onDone: () -> Unit) {
     var tampil by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(45_000); tampil = true }
     if (tampil) {
-        Text("Bermasalah? Ketik: SAYA SUDAH BANGUN", textAlign = TextAlign.Center)
-        NoPasteField("SAYA SUDAH BANGUN", onDone)
+        Text("Bermasalah? Ketik: SUDAH BANGUN", textAlign = TextAlign.Center)
+        NoPasteField("SUDAH BANGUN", onDone)
     }
 }
 

@@ -164,7 +164,7 @@ fun RingStage(onStart: () -> Unit) {
     Text("ALARM FOR HILLARY", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     // Taruh gambar kamu di res/drawable/alarm_image.png (atau .jpg)
     Image(
-        painter = painterResource(R.drawable.alarm_image),
+        painter = painterResource(R.drawable.foto6),
         contentDescription = null,
         modifier = Modifier.fillMaxWidth().height(320.dp),
         contentScale = ContentScale.Fit
