@@ -23,21 +23,34 @@ object AlarmState {
     }
 }
 
-/* ---------- Penyimpanan pengaturan alarm ---------- */
+/* ---------- Penyimpanan daftar alarm ---------- */
 
-data class AlarmData(val hour: Int, val minute: Int, val enabled: Boolean)
+// days memakai Calendar: 1 = Minggu ... 7 = Sabtu. Kosong = sekali saja.
+data class AlarmData(val id: Int, val hour: Int, val minute: Int, val days: Set<Int>, val enabled: Boolean)
+
+val SEMUA_HARI = (1..7).toSet()
 
 object AlarmStore {
-    private const val PREFS = "alarm_prefs"
+    private fun prefs(c: Context) = c.getSharedPreferences("alarm_prefs", Context.MODE_PRIVATE)
 
-    fun load(c: Context): AlarmData {
-        val sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return AlarmData(sp.getInt("h", 6), sp.getInt("m", 0), sp.getBoolean("on", false))
+    fun load(c: Context): List<AlarmData> {
+        val sp = prefs(c)
+        val teks = sp.getString("list", null)
+        if (teks == null) { // pindahkan alarm versi lama
+            if (!sp.contains("h")) return emptyList()
+            return listOf(AlarmData(1, sp.getInt("h", 6), sp.getInt("m", 0), SEMUA_HARI, sp.getBoolean("on", false)))
+        }
+        return teks.split(";").filter { it.isNotBlank() }.map {
+            val p = it.split(",")
+            AlarmData(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].map { d -> d.digitToInt() }.toSet(), p[4] == "1")
+        }
     }
 
-    fun save(c: Context, hour: Int, minute: Int, enabled: Boolean) {
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putInt("h", hour).putInt("m", minute).putBoolean("on", enabled).apply()
+    fun save(c: Context, list: List<AlarmData>) {
+        val teks = list.joinToString(";") {
+            "${it.id},${it.hour},${it.minute},${it.days.joinToString("")},${if (it.enabled) 1 else 0}"
+        }
+        prefs(c).edit().putString("list", teks).apply()
     }
 }
 
@@ -66,8 +79,8 @@ object QuizData {
 
 object AlarmScheduler {
 
-    private fun alarmIntent(c: Context) = PendingIntent.getBroadcast(
-        c, 1, Intent(c, AlarmReceiver::class.java),
+    private fun alarmIntent(c: Context, id: Int) = PendingIntent.getBroadcast(
+        c, 100 + id, Intent(c, AlarmReceiver::class.java).putExtra("id", id),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
@@ -76,25 +89,43 @@ object AlarmScheduler {
         return Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
     }
 
-    /** Menjadwalkan alarm di jam:menit berikutnya. Mengembalikan false jika izin exact alarm belum ada. */
-    fun schedule(c: Context, hour: Int, minute: Int): Boolean {
-        if (!canScheduleExact(c)) return false
+    /** Waktu bunyi berikutnya sesuai hari yang dipilih. */
+    fun nextTime(a: AlarmData): Long {
         val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
+            set(Calendar.HOUR_OF_DAY, a.hour)
+            set(Calendar.MINUTE, a.minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }
+        while (cal.timeInMillis <= System.currentTimeMillis() ||
+            (a.days.isNotEmpty() && cal.get(Calendar.DAY_OF_WEEK) !in a.days)
+        ) cal.add(Calendar.DAY_OF_YEAR, 1)
+        return cal.timeInMillis
+    }
+
+    /** Mengembalikan false jika izin exact alarm belum ada. */
+    fun schedule(c: Context, a: AlarmData): Boolean {
+        cancel(c, a.id)
+        if (!a.enabled) return true
+        if (!canScheduleExact(c)) return false
         val showPi = PendingIntent.getActivity(
             c, 2, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val am = c.getSystemService(AlarmManager::class.java)
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(cal.timeInMillis, showPi), alarmIntent(c))
+        am.setAlarmClock(AlarmManager.AlarmClockInfo(nextTime(a), showPi), alarmIntent(c, a.id))
         return true
     }
 
-    fun cancel(c: Context) {
-        c.getSystemService(AlarmManager::class.java).cancel(alarmIntent(c))
+    fun cancel(c: Context, id: Int) {
+        c.getSystemService(AlarmManager::class.java).cancel(alarmIntent(c, id))
+    }
+
+    fun scheduleAll(c: Context) {
+        // hapus jadwal versi lama (request code 1)
+        PendingIntent.getBroadcast(
+            c, 1, Intent(c, AlarmReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )?.let { c.getSystemService(AlarmManager::class.java).cancel(it) }
+        AlarmStore.load(c).forEach { schedule(c, it) }
     }
 }

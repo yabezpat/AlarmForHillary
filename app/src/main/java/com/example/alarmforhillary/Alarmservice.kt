@@ -24,9 +24,16 @@ import androidx.core.content.ContextCompat
 /* ---------- Dipanggil AlarmManager saat waktunya tiba ---------- */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val d = AlarmStore.load(context)
+        val list = AlarmStore.load(context)
+        // jadwal versi lama tidak punya id, anggap alarm nomor 1
+        val d = list.find { it.id == intent.getIntExtra("id", 1) } ?: return
         if (!d.enabled) return
-        AlarmScheduler.schedule(context, d.hour, d.minute) // jadwalkan lagi untuk besok
+        if (d.days.isEmpty()) { // alarm sekali: matikan setelah bunyi
+            AlarmStore.save(context, list.map { if (it.id == d.id) it.copy(enabled = false) else it })
+        } else {
+            AlarmStore.save(context, list)
+            AlarmScheduler.schedule(context, d)
+        }
         AlarmService.start(context)
     }
 }
@@ -35,8 +42,7 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        val d = AlarmStore.load(context)
-        if (d.enabled) AlarmScheduler.schedule(context, d.hour, d.minute)
+        AlarmScheduler.scheduleAll(context)
     }
 }
 

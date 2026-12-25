@@ -1,6 +1,15 @@
 package com.example.alarmforhillary
 
 import android.Manifest
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +38,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,10 +69,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainScreen() {
     val ctx = LocalContext.current
-    val saved = remember { AlarmStore.load(ctx) }
-    val timeState = rememberTimePickerState(saved.hour, saved.minute, true)
-    var enabled by remember { mutableStateOf(saved.enabled) }
+    var alarms by remember { mutableStateOf(AlarmStore.load(ctx)) }
+    var diedit by remember { mutableStateOf<AlarmData?>(null) }
     var message by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { AlarmScheduler.scheduleAll(ctx) }
 
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -72,23 +80,30 @@ fun MainScreen() {
 
     var lihatKado by remember { mutableStateOf(false) }
     var sekarang by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(15_000); sekarang = System.currentTimeMillis() } }
+    LaunchedEffect(Unit) {
+        while (true) { delay(15_000); sekarang = System.currentTimeMillis(); alarms = AlarmStore.load(ctx) }
+    }
     // baca ulang setiap 15 detik agar tombol kado muncul setelah misi selesai
     val adaKado = sekarang > 0 && isNatal() && kadoSudahDibuka(ctx)
 
-    fun simpan() {
-        AlarmStore.save(ctx, timeState.hour, timeState.minute, enabled)
-        if (!enabled) {
-            AlarmScheduler.cancel(ctx)
-            message = "Alarm dimatikan"
-        } else if (AlarmScheduler.schedule(ctx, timeState.hour, timeState.minute)) {
-            message = "Alarm diset: %02d:%02d setiap hari".format(timeState.hour, timeState.minute)
-        } else {
+    fun simpan(baru: List<AlarmData>) {
+        alarms = baru.sortedBy { it.hour * 60 + it.minute }
+        AlarmStore.save(ctx, alarms)
+        message = ""
+    }
+
+    fun pasang(a: AlarmData) {
+        simpan(alarms.filter { it.id != a.id } + a)
+        if (!AlarmScheduler.schedule(ctx, a)) {
             message = "Izin alarmnya belum dikasih Queen."
             if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
             )
         }
+    }
+
+    diedit?.let { awal ->
+        EditAlarm(awal, onBatal = { diedit = null }, onSimpan = { pasang(it); diedit = null })
     }
 
     Column(
@@ -106,19 +121,32 @@ fun MainScreen() {
         }
         Text("🎄 Alarm for Hillary", style = MaterialTheme.typography.headlineMedium, color = Marun)
         Text(sapaan() + ", Queen!", style = MaterialTheme.typography.titleMedium)
-        if (enabled && message.startsWith("Alarm diset") || saved.enabled && message.isEmpty()) {
-            Text(hitungMundur(timeState.hour, timeState.minute, sekarang), color = Marun)
+        alarms.filter { it.enabled }.minOfOrNull { AlarmScheduler.nextTime(it) }?.let {
+            val menit = ((it - sekarang) / 60_000).coerceAtLeast(0)
+            Text("Alarm bunyi dalam ${menit / 1440} hari ${menit % 1440 / 60} jam ${menit % 60} menit", color = Marun)
         }
         if (adaKado) Button(onClick = { lihatKado = true }) { Text("🎁 Buka kado lagi") }
 
-        TimePicker(state = timeState)
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Alarm aktif  ")
-            Switch(checked = enabled, onCheckedChange = { enabled = it; simpan() })
+        alarms.forEach { al ->
+            Card(Modifier.fillMaxWidth().clickable { diedit = al }) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("%02d:%02d".format(al.hour, al.minute), style = MaterialTheme.typography.headlineMedium)
+                        Text(namaHari(al.days))
+                    }
+                    Switch(checked = al.enabled, onCheckedChange = { pasang(al.copy(enabled = it)) })
+                    TextButton(onClick = {
+                        AlarmScheduler.cancel(ctx, al.id)
+                        simpan(alarms.filter { it.id != al.id })
+                    }) { Text("Hapus") }
+                }
+            }
         }
 
-        Button(onClick = { simpan() }) { Text("Simpan") }
+        Button(onClick = {
+            val id = (alarms.maxOfOrNull { it.id } ?: 0) + 1
+            diedit = AlarmData(id, 6, 0, SEMUA_HARI, true)
+        }) { Text("+ Tambah alarm") }
 
         OutlinedButton(onClick = {
             val perms = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
@@ -146,4 +174,44 @@ fun MainScreen() {
 
         if (message.isNotEmpty()) Text(message)
     }
+}
+
+private val HARI = listOf(2 to "Sen", 3 to "Sel", 4 to "Rab", 5 to "Kam", 6 to "Jum", 7 to "Sab", 1 to "Min")
+
+fun namaHari(days: Set<Int>) = when {
+    days.isEmpty() -> "Sekali saja"
+    days.size == 7 -> "Setiap hari"
+    else -> HARI.filter { it.first in days }.joinToString(", ") { it.second }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun EditAlarm(awal: AlarmData, onBatal: () -> Unit, onSimpan: (AlarmData) -> Unit) {
+    val waktu = rememberTimePickerState(awal.hour, awal.minute, true)
+    var days by remember { mutableStateOf(awal.days) }
+    AlertDialog(
+        onDismissRequest = onBatal,
+        title = { Text("Atur alarm") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TimeInput(state = waktu)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HARI.forEach { (no, nama) ->
+                        FilterChip(
+                            selected = no in days,
+                            onClick = { days = if (no in days) days - no else days + no },
+                            label = { Text(nama) }
+                        )
+                    }
+                }
+                Text(namaHari(days))
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onSimpan(awal.copy(hour = waktu.hour, minute = waktu.minute, days = days, enabled = true))
+            }) { Text("Simpan") }
+        },
+        dismissButton = { TextButton(onClick = onBatal) { Text("Batal") } }
+    )
 }

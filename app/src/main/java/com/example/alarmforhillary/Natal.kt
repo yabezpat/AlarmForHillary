@@ -118,15 +118,44 @@ fun Cadangan(onDone: () -> Unit) {
 
 @Composable
 fun TombolDarurat(onStop: () -> Unit) {
-    Text(
-        "Darurat: tahan 10 detik untuk mematikan",
-        color = Color.Gray,
-        modifier = Modifier.padding(16.dp).pointerInput(Unit) {
-            detectTapGestures(onPress = {
-                if (withTimeoutOrNull(10_000) { tryAwaitRelease() } == null) onStop()
-            })
+    var ditekan by remember { mutableStateOf(false) }
+    var progres by remember { mutableStateOf(0f) }
+
+    LaunchedEffect(ditekan) {
+        progres = 0f
+        if (ditekan) {
+            for (i in 1..100) { // 100 x 100 ms = 10 detik
+                delay(100)
+                progres = i / 100f
+            }
+            onStop()
         }
-    )
+    }
+
+    Box(Modifier.padding(16.dp).size(120.dp), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            progress = { progres },
+            modifier = Modifier.fillMaxSize(),
+            color = Emas,
+            strokeWidth = 8.dp
+        )
+        Box(
+            Modifier
+                .size(96.dp)
+                .background(Marun, androidx.compose.foundation.shape.CircleShape)
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        ditekan = true
+                        tryAwaitRelease()
+                        ditekan = false
+                    })
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("DARURAT", color = Color.White, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+    Text("Tahan 10 detik untuk mematikan", color = Color.Gray)
 }
 
 @Composable
