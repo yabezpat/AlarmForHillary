@@ -29,7 +29,7 @@ import java.time.LocalTime
 import kotlin.random.Random
 
 /* true HANYA untuk tes. Ubah ke false sebelum APK dikirim! */
-const val PRATINJAU = true
+const val PRATINJAU = false
 
 val Marun = Color(0xFF8E1B2C)
 val Krem = Color(0xFFFFF6E9)
