@@ -52,12 +52,13 @@ import androidx.compose.ui.unit.dp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        muatTema(this)
         setContent {
             NatalTheme {
                 Surface(Modifier.fillMaxSize(), color = Krem) {
                     Box {
-                        MainScreen()
-                        Salju()
+                        AppRoot()
+                        if (temaAktif == 0) Salju()
                     }
                 }
             }

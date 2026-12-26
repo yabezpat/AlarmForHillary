@@ -31,9 +31,9 @@ import kotlin.random.Random
 /* true HANYA untuk tes. Ubah ke false sebelum APK dikirim! */
 const val PRATINJAU = false
 
-val Marun = Color(0xFF8E1B2C)
-val Krem = Color(0xFFFFF6E9)
-val Emas = Color(0xFFC9982E)
+var Marun by mutableStateOf(Color(0xFF8E1B2C))
+var Krem by mutableStateOf(Color(0xFFFFF6E9))
+var Emas by mutableStateOf(Color(0xFFC9982E))
 
 @Composable
 fun NatalTheme(content: @Composable () -> Unit) = MaterialTheme(
