@@ -131,9 +131,9 @@ private fun DrawScope.iso(x: Float, y: Float, z: Float): Offset {
     return Offset(size.width / 2 + (x - z) * R2 * s, size.height * 0.58f + ((x + z) * R2 * SP - y * CP) * s)
 }
 
-private fun jalur(vararg t: Offset) = Path().apply {
-    moveTo(t[0].x, t[0].y)
-    for (i in 1 until t.size) lineTo(t[i].x, t[i].y)
+private fun jalur(a: Offset, b: Offset, c: Offset, d: Offset, e: Offset = d, f: Offset = e) = Path().apply {
+    moveTo(a.x, a.y)
+    for (o in listOf(b, c, d, e, f)) lineTo(o.x, o.y)
     close()
 }
 
