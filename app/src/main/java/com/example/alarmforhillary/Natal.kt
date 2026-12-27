@@ -1,5 +1,6 @@
 package com.example.alarmforhillary
 
+import androidx.compose.ui.draw.clip
 import android.content.Context
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -118,6 +119,25 @@ fun Cadangan(onDone: () -> Unit) {
 
 @Composable
 fun TombolDarurat(onStop: () -> Unit) {
+    var buka by remember { mutableStateOf(false) }
+    Button(
+        onClick = { buka = true },
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFA4243B), contentColor = Color.White)
+    ) { Text("DARURAT") }
+    if (buka) AlertDialog(
+        onDismissRequest = { buka = false },
+        title = { Text("Daruratnya bukan karna pen tidur lagi kannn?", textAlign = TextAlign.Center) },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                TombolTahan(onStop)
+            }
+        },
+        confirmButton = { TextButton(onClick = { buka = false }) { Text("Nda jadi") } }
+    )
+}
+
+@Composable
+private fun TombolTahan(onStop: () -> Unit) {
     var ditekan by remember { mutableStateOf(false) }
     var progres by remember { mutableStateOf(0f) }
 
@@ -136,13 +156,13 @@ fun TombolDarurat(onStop: () -> Unit) {
         CircularProgressIndicator(
             progress = { progres },
             modifier = Modifier.fillMaxSize(),
-            color = Emas,
+            color = Color(0xFFA4243B),
             strokeWidth = 8.dp
         )
         Box(
             Modifier
                 .size(96.dp)
-                .background(Marun, androidx.compose.foundation.shape.CircleShape)
+                .background(Color(0xFFA4243B), androidx.compose.foundation.shape.CircleShape)
                 .pointerInput(Unit) {
                     detectTapGestures(onPress = {
                         ditekan = true
@@ -162,7 +182,14 @@ fun TombolDarurat(onStop: () -> Unit) {
 fun Penutup(onTutup: () -> Unit) {
     val ctx = LocalContext.current
     if (!isNatal()) {
-        Text("Misi selesai! Selamat beraktivitas, Queen Leri 💛", textAlign = TextAlign.Center)
+        val foto = ctx.resources.getIdentifier("semangat", "drawable", ctx.packageName)
+        if (foto != 0) Image(
+            painterResource(foto), null,
+            Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(28.dp)),
+            contentScale = ContentScale.Crop
+        )
+        Text("Misi selesai! Selamat beraktivitas, Queen Leri 🫰", textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleLarge)
         Button(onClick = onTutup) { Text("Tutup") }
         return
     }

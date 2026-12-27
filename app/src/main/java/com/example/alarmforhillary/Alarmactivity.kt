@@ -1,5 +1,10 @@
 package com.example.alarmforhillary
 
+import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.face.FaceDetector
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.common.InputImage
+import androidx.camera.core.ImageAnalysis
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -138,7 +143,7 @@ fun AlarmScreen(activity: ComponentActivity) {
         Modifier.fillMaxSize().background(if (selesai) Muda else Malam).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp, if (selesai) Alignment.CenterVertically else Alignment.Top)
     ) {
         if (selesai) {
             LaunchedEffect(Unit) { try { activity.stopLockTask() } catch (_: Exception) { } }
@@ -246,15 +251,22 @@ fun QuizStage(onDone: () -> Unit) {
     }
 }
 
-/* ===================== Misi 3: selfie ===================== */
+/* ===================== Misi 3: selfie, harus melek dulu ===================== */
+private const val AMBANG_MELEK = 0.7f // turunkan (misalnya 0.55f) kalau terlalu susah
+
 @Composable
 fun SelfieStage(onDone: () -> Unit) {
     var done by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    Text("Selfie yukks! Tenang, nda bakal terkirim ji ke HP ku hasil selfienyaa", style = MaterialTheme.typography.titleLarge)
+    var melek by remember { mutableStateOf<Boolean?>(null) } // null = muka belum kelihatan
+
+    Text("Selfie yukks! Tenang, nda bakal terkirim ji ke HP ku hasil selfienyaa",
+        style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
     Text("Buka mata lebar-lebar, jangan lupa senyum maniez", textAlign = TextAlign.Center)
     PermissionGate(android.Manifest.permission.CAMERA) {
         SelfieCamera(
+            melek = melek,
+            onMata = { melek = it },
             onStatus = { status = it },
             onCaptured = {
                 if (!done) {
@@ -269,7 +281,7 @@ fun SelfieStage(onDone: () -> Unit) {
 }
 
 @Composable
-fun SelfieCamera(onStatus: (String) -> Unit, onCaptured: () -> Unit) {
+fun SelfieCamera(melek: Boolean?, onMata: (Boolean?) -> Unit, onStatus: (String) -> Unit, onCaptured: () -> Unit) {
     val activity = LocalActivity.current as ComponentActivity
     val previewView = remember {
         PreviewView(activity).apply {
@@ -280,21 +292,36 @@ fun SelfieCamera(onStatus: (String) -> Unit, onCaptured: () -> Unit) {
     val imageCapture = remember {
         ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
     }
+    val analisis = remember {
+        ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+    }
+    val detektor = remember {
+        FaceDetection.getClient(
+            FaceDetectorOptions.Builder()
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+                .build()
+        )
+    }
 
     DisposableEffect(Unit) {
+        pantauMata(analisis, detektor, ContextCompat.getMainExecutor(activity), onMata, onStatus)
         val providerFuture = ProcessCameraProvider.getInstance(activity)
         providerFuture.addListener({
-            val provider = providerFuture.get()
-            val preview = Preview.Builder().build()
-                .also { it.setSurfaceProvider(previewView.surfaceProvider) }
-            provider.unbindAll()
             try {
-                provider.bindToLifecycle(activity, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture)
-            } catch (_: Exception) { onStatus("Kameranya bermasalah, pakai tombol cadangan ya.") }
+                val provider = providerFuture.get()
+                val preview = Preview.Builder().build()
+                    .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                provider.unbindAll()
+                provider.bindToLifecycle(activity, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture, analisis)
+            } catch (_: Exception) {
+                onStatus("Kameranya bermasalah, pakai tombol cadangan ya.")
+            }
         }, ContextCompat.getMainExecutor(activity))
 
         onDispose {
+            analisis.clearAnalyzer()
             try { providerFuture.get().unbindAll() } catch (_: Exception) { }
+            detektor.close()
         }
     }
 
@@ -302,7 +329,15 @@ fun SelfieCamera(onStatus: (String) -> Unit, onCaptured: () -> Unit) {
         factory = { previewView },
         modifier = Modifier.fillMaxWidth().height(380.dp).clipToBounds()
     )
-    Button(onClick = {
+    Text(
+        when (melek) {
+            true -> "Dah melek aja beb"
+            false -> "Look at you beb, ngantuk bangett"
+            else -> "Mukanya belum kelihatan, beb"
+        },
+        style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center
+    )
+    Button(enabled = melek == true, onClick = {
         val file = File(activity.cacheDir, "selfie_${System.currentTimeMillis()}.jpg")
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
         imageCapture.takePicture(
@@ -320,7 +355,44 @@ fun SelfieCamera(onStatus: (String) -> Unit, onCaptured: () -> Unit) {
                 }
             }
         )
-    }) { Text("=> PRESS HERE TO SELFIE <=") }
+    }) { Text("=> PRESS HERE BEBEH <=") }
+}
+
+/** Membaca peluang mata terbuka dari setiap frame kamera (diproses di HP, tanpa internet). */
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+private fun pantauMata(
+    analisis: ImageAnalysis,
+    detektor: FaceDetector,
+    executor: java.util.concurrent.Executor,
+    onMata: (Boolean?) -> Unit,
+    onStatus: (String) -> Unit
+) {
+    var skor = 0f
+    var terakhirMelek = 0L
+    analisis.setAnalyzer(executor) { frame ->
+        val gambar = frame.image
+        if (gambar == null) {
+            frame.close()
+        } else {
+            detektor.process(InputImage.fromMediaImage(gambar, frame.imageInfo.rotationDegrees))
+                .addOnSuccessListener { daftar ->
+                    val wajah = daftar.maxByOrNull { it.boundingBox.width() }
+                    if (wajah == null) {
+                        skor = 0f
+                        onMata(null)
+                    } else {
+                        val p = minOf(wajah.leftEyeOpenProbability ?: 0f, wajah.rightEyeOpenProbability ?: 0f)
+                        skor = skor * 0.6f + p * 0.4f // diratakan supaya tidak kedip-kedip
+                        val sekarang = System.currentTimeMillis()
+                        if (skor > AMBANG_MELEK) terakhirMelek = sekarang
+                        // tahan 2 detik, karena mata turun saat melihat tombol
+                        onMata(sekarang - terakhirMelek < 2000)
+                    }
+                }
+                .addOnFailureListener { onStatus("Deteksi mata gagal, pakai tombol cadangan ya.") }
+                .addOnCompleteListener { frame.close() }
+        }
+    }
 }
 
 /* ===================== Misi 4: ucapkan kalimat ===================== */

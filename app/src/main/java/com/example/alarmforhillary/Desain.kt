@@ -48,14 +48,14 @@ fun AlarmTheme(isi: @Composable () -> Unit) {
             onSurface = Tinta, surfaceContainerHighest = Color.White, secondaryContainer = Muda),
         typography = d.copy(bodyLarge = d.bodyLarge.n(), bodyMedium = d.bodyMedium.n(), labelLarge = d.labelLarge.n(),
             titleLarge = d.titleLarge.n(), titleMedium = d.titleMedium.n(),
-            headlineSmall = d.headlineSmall.n(), headlineMedium = d.headlineMedium.n())
+            headlineSmall = d.headlineSmall.n(), displayLarge = d.displayLarge.n(), headlineMedium = d.headlineMedium.n())
     ) { ProvideTextStyle(MaterialTheme.typography.bodyLarge, isi) }
 }
 
 private val HARI = listOf(2 to "Sen", 3 to "Sel", 4 to "Rab", 5 to "Kam", 6 to "Jum", 7 to "Sab", 1 to "Min")
 
 private fun namaHari(days: Set<Int>) = when {
-    days.isEmpty() -> "Sekali saja"
+    days.isEmpty() -> "Sekali aja"
     days.size == 7 -> "Setiap hari"
     else -> HARI.filter { it.first in days }.joinToString(", ") { it.second }
 }
