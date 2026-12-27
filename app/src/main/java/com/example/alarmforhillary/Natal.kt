@@ -97,7 +97,10 @@ fun NoPasteField(target: String, onDone: () -> Unit) {
         onValueChange = {
             if (it.length - text.length <= 1) {
                 text = it
-                if (it.trim().equals(target, ignoreCase = true)) onDone()
+                // koma dan tanda baca lain tidak wajib diketik
+                fun bersih(s: String) = s.lowercase().filter { c -> c.isLetterOrDigit() || c == ' ' }
+                    .split(" ").filter { kata -> kata.isNotEmpty() }.joinToString(" ")
+                if (bersih(it) == bersih(target)) onDone()
             }
         },
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
@@ -178,18 +181,50 @@ private fun TombolTahan(onStop: () -> Unit) {
     Text("Tahan 10 detik untuk mematikan", color = Color.Gray)
 }
 
+/* ---------- Pesan di layar "Misi selesai" ---------- */
+private val PESAN_PAGI = listOf( // alarm pukul 04.00 sampai 10.59
+    "Gudd Morningg  Queen, Semoga harinya lancar! Have a nice day🫰",
+    "Nah, udah bangun. Jangan lupa sarapan beb🍜"
+)
+private val PESAN_SELAIN_PAGI = listOf<String>(
+    // tambahkan pesan siang atau malam di sini
+)
+private val PESAN_BEBAS = listOf( // jam berapa saja
+    "Bangga sekali mii Batman sudah bangun Queen-nya",
+    "Kalau capek jangan lupa istirahat. Cerita jugak kalau ada sesuatu😸 Cemangattz!",
+    "Breaking News: Hillary sudah bangun🙀",
+    "Cemangaatt🫰, Jangan lupa minum bebeh💧",
+    "Sudah makan belum, jangan sampai lupa beb🍚",
+    "Semangatt cantikk💐"
+)
+private const val PESAN_TAHUN_BARU =
+    "Happy New Year my Queen🎆\n\n" +
+            "From surat anonim, first fotbar, chat yang nda putus-putus, sampai akhirnya nge-date..\nWhat a long journey, dan masih dekat ki sampai sekarang..\n\n" +
+            "Makacii sudah temani sepanjang tahun kemarin. So happy happy happy to know you and be with you the whole year. Semoga tahun ini tetap ki dekat, dannn... tercapai momennya nantii hehe👀\n\n" +
+            "Kudoakan juga Hillary sehat, bahagia, jadi lebih baik lagi dari tahun-tahun sebelumnya, dan semua targetnya tercapai.\n\n" +
+            "Na tunggu moko uner tahun ini, harus ko datang. Jangan di-PHP unernya. Kutunggu moko jugaa awaowkwo.\n\n" +
+            "Semangatt belajarnyaa, jangan lupa istirahat. Capek boleh, menyerah jangan eaa...\nYabes here, will always support you and be proud of you!\n\n" +
+            "Itu aja, tengkiuu sudah jadi fav person-ku🫰\nLovyu💖\n\n" +
+            "Yabes😺"
+
 @Composable
 fun Penutup(onTutup: () -> Unit) {
     val ctx = LocalContext.current
     if (!isNatal()) {
         val foto = ctx.resources.getIdentifier("semangat", "drawable", ctx.packageName)
-        if (foto != 0) Image(
+        val hari = java.time.LocalDate.now()
+        val tahunBaru = hari.monthValue == 1 && hari.dayOfMonth == 1
+        val pesan = remember {
+            val jam = AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour
+            ((if (jam in 4..10) PESAN_PAGI else PESAN_SELAIN_PAGI) + PESAN_BEBAS).random()
+        }
+        if (!tahunBaru && foto != 0) Image(
             painterResource(foto), null,
             Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(28.dp)),
             contentScale = ContentScale.Crop
         )
-        Text("Misi selesai! Selamat beraktivitas, Queen Leri 🫰", textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleLarge)
+        Text(if (tahunBaru) PESAN_TAHUN_BARU else pesan, Modifier.padding(horizontal = 12.dp), textAlign = TextAlign.Center,
+            style = if (tahunBaru) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge)
         Button(onClick = onTutup) { Text("Tutup") }
         return
     }

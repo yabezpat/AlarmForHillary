@@ -71,8 +71,21 @@ import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.draw.clipToBounds
 
-const val TARGET_SENTENCE = "HILLARY SIAP BANGUN DAN TIDAK AKAN TIDUR KEMBALI"
-const val TARGET_VOICE = "Hore lesgo lesgo gas"
+val KALIMAT_KETIK = listOf(
+    "HILLARY SUDAH BANGUN DAN SIAP BERAKTIVITAS",
+    "HILLARY TIDAK AKAN TIDUR LIMA MENIT LAGI",
+    "HELLO WORLD HILLARY SIAP BERSINAR",
+    "BERSIAPLAH TEKDUS UNER, HILLARY IS COMING",
+    "MINUM DULU BARU LANJUT BUKA HP",
+    "BATMAN BILANG SEMANGAT YA MY QUEEN"
+)
+val KALIMAT_UCAP = listOf(
+    "Hello World, Hileri sudah bangun",
+    "Hileri is ready, lesgo",
+    "Semangat-semangat, lesgo lesgo",
+    "Dadah kasur",
+    "Aku lolos tekdus uner"
+)
 
 class AlarmActivity : ComponentActivity() {
 
@@ -205,9 +218,10 @@ fun RingStage(onStart: () -> Unit) {
 /* ===================== Misi 1: ketik kalimat ===================== */
 @Composable
 fun TypingStage(onDone: () -> Unit) {
+    val kalimat = remember { KALIMAT_KETIK.random() } // diacak tiap alarm
     Text("Ketik kalimat ini!", style = MaterialTheme.typography.titleLarge)
-    Text(TARGET_SENTENCE, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    NoPasteField(TARGET_SENTENCE, onDone)
+    Text(kalimat, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    NoPasteField(kalimat, onDone)
 }
 
 /* ===================== Misi 2: quiz ===================== */
@@ -408,14 +422,15 @@ private fun pantauMata(
 /* ===================== Misi 4: ucapkan kalimat ===================== */
 @Composable
 fun VoiceStage(onDone: () -> Unit) {
+    val ucapan = remember { KALIMAT_UCAP.random() }
     val ctx = LocalContext.current
-    var status by remember { mutableStateOf("Tekan tombolnya, terus ngomong: \"$TARGET_VOICE\"") }
+    var status by remember { mutableStateOf("Tekan tombolnya, terus ngomong: \"$ucapan\"") }
     var listening by remember { mutableStateOf(false) }
     val recognizer = remember { SpeechRecognizer.createSpeechRecognizer(ctx) }
     DisposableEffect(Unit) { onDispose { recognizer.destroy() } }
 
     Text("Next Mission, Ucapkan!", style = MaterialTheme.typography.titleLarge)
-    Text("\"$TARGET_VOICE\"", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+    Text("\"$ucapan\"", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
 
     PermissionGate(android.Manifest.permission.RECORD_AUDIO) {
         Button(
@@ -453,7 +468,7 @@ fun VoiceStage(onDone: () -> Unit) {
                     override fun onResults(results: Bundle?) {
                         listening = false
                         val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-                        if (list.any { matchesVoice(it) }) {
+                        if (list.any { matchesVoice(it, ucapan) }) {
                             status = "MANGTAFF!"
                             onDone()
                         } else {
@@ -473,9 +488,12 @@ fun VoiceStage(onDone: () -> Unit) {
 /* ===================== Bantuan ===================== */
 
 /** Toleran terhadap variasi ejaan hasil speech-to-text ("les go", "let's go", dll). */
-fun matchesVoice(heard: String): Boolean {
+fun matchesVoice(heard: String, target: String): Boolean {
+    // samakan ejaan yang sering beda di hasil pengenalan suara
     fun norm(s: String) = s.lowercase().filter { it.isLetter() }
-    return similarity(norm(heard), norm(TARGET_VOICE)) >= 0.75
+        .replace("hillary", "hileri").replace("hilary", "hileri")
+        .replace("letsgo", "lesgo").replace("unair", "uner").replace("halo", "hello")
+    return similarity(norm(heard), norm(target)) >= 0.75
 }
 
 fun similarity(a: String, b: String): Double {
