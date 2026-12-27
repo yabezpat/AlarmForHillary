@@ -34,6 +34,7 @@ class AlarmReceiver : BroadcastReceiver() {
             AlarmStore.save(context, list)
             AlarmScheduler.schedule(context, d)
         }
+        if (!AlarmState.ringing.value) AlarmState.aktif = d
         AlarmService.start(context)
     }
 }
@@ -77,6 +78,9 @@ class AlarmService : Service() {
     private var player: MediaPlayer? = null
     private var currentSong = -1
     private var started = false
+    private var volume = 1f
+    private var duck = false
+    private val berhenti = Runnable { stopAlarm() }
 
     private val keepVolumeMax = object : Runnable {
         override fun run() {
@@ -84,6 +88,10 @@ class AlarmService : Service() {
             am.setStreamVolume(
                 AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0
             )
+            if (volume < 1f) { // naik pelan selama 30 detik
+                volume = minOf(1f, volume + 0.06f)
+                aturVolume()
+            }
             handler.postDelayed(this, 2000)
         }
     }
@@ -107,6 +115,9 @@ class AlarmService : Service() {
         if (!started) {
             started = true
             startAlarm()
+        } else { // alarm lain menyusul: ulang hitungan 5 menit
+            handler.removeCallbacks(berhenti)
+            handler.postDelayed(berhenti, MAX_RING_MS)
         }
         return START_STICKY
     }
@@ -129,7 +140,7 @@ class AlarmService : Service() {
         val notif: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("Alarm for Hillary")
-            .setContentText("Bangun, Queen Hillary! Ketuk untuk mulai misi")
+            .setContentText("Yok Cemangat Leri! Ketuk untuk mulai misi")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
@@ -140,10 +151,11 @@ class AlarmService : Service() {
             this, NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         )
 
+        volume = if (AlarmState.aktif?.pelan == false) 1f else 0.1f
         playSong(1, false)
         startVibration()
         handler.post(keepVolumeMax)
-        handler.postDelayed({ stopAlarm() }, MAX_RING_MS) // berhenti otomatis setelah 5 menit
+        handler.postDelayed(berhenti, MAX_RING_MS) // berhenti otomatis setelah 5 menit
     }
 
     private fun playSong(songNo: Int, duck: Boolean) {
@@ -164,14 +176,19 @@ class AlarmService : Service() {
             }
             currentSong = songNo
         }
-        // "duck" = kecilkan lagu supaya mic bisa menangkap suara saat misi bicara
-        val v = if (duck) 0.15f else 1f
+        this.duck = duck // lagu dikecilkan saat misi bicara
+        aturVolume()
+    }
+
+    private fun aturVolume() {
+        val v = if (duck) 0.15f else volume
         player?.setVolume(v, v)
     }
 
     private fun startVibration() {
         val vib = getSystemService(Vibrator::class.java)
-        vib?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 600), 0))
+        vib?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 600), 0),
+            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
     }
 
     private fun stopAlarm() {

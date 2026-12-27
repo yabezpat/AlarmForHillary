@@ -16,6 +16,7 @@ object AlarmState {
     val ringing = MutableStateFlow(false)
     val stage = MutableStateFlow(Stage.RING)
     @Volatile var quizIndex = 0
+    @Volatile var aktif: AlarmData? = null // alarm yang sedang bunyi
 
     fun reset() {
         stage.value = Stage.RING
@@ -26,7 +27,8 @@ object AlarmState {
 /* ---------- Penyimpanan daftar alarm ---------- */
 
 // days memakai Calendar: 1 = Minggu ... 7 = Sabtu. Kosong = sekali saja.
-data class AlarmData(val id: Int, val hour: Int, val minute: Int, val days: Set<Int>, val enabled: Boolean)
+data class AlarmData(val id: Int, val hour: Int, val minute: Int, val days: Set<Int>, val enabled: Boolean,
+                     val nama: String = "Alarm", val santai: Boolean = false, val pelan: Boolean = true)
 
 val SEMUA_HARI = (1..7).toSet()
 
@@ -42,13 +44,15 @@ object AlarmStore {
         }
         return teks.split(";").filter { it.isNotBlank() }.map {
             val p = it.split(",")
-            AlarmData(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].map { d -> d.digitToInt() }.toSet(), p[4] == "1")
+            AlarmData(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].map { d -> d.digitToInt() }.toSet(), p[4] == "1",
+                p.getOrElse(5) { "Alarm" }, p.getOrNull(6) == "1", p.getOrNull(7) != "0")
         }
     }
 
     fun save(c: Context, list: List<AlarmData>) {
         val teks = list.joinToString(";") {
-            "${it.id},${it.hour},${it.minute},${it.days.joinToString("")},${if (it.enabled) 1 else 0}"
+            "${it.id},${it.hour},${it.minute},${it.days.joinToString("")},${if (it.enabled) 1 else 0}," +
+                    "${it.nama.replace(',', ' ').replace(';', ' ')},${if (it.santai) 1 else 0},${if (it.pelan) 1 else 0}"
         }
         prefs(c).edit().putString("list", teks).apply()
     }
@@ -71,7 +75,7 @@ object QuizData {
         Quiz("3 hari setelah hari jumat adalah hari...", "Senin|senin|SENIN", "Sabtu, Minggu, Senin..."),
         Quiz("2, 4, 6, 8...", "10|sepuluh|Sepuluh|SEPULUH", "Salahh dongggs"),
         Quiz("Hewan apa yang mengeong", "Kucing|kucing|KUCING", "Jerr, salahhh!"),
-        Quiz("Queen Hillary... [Ketik: Super Cantik]", "Super Cantik", "Nahloh, typo.. harus sesuaii semua")
+        Quiz("Queen Leri... [Ketik: Super Cantik]", "Super Cantik", "Nahloh, typo.. harus sesuaii semua")
     )
 }
 

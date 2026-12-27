@@ -162,7 +162,7 @@ fun TombolDarurat(onStop: () -> Unit) {
 fun Penutup(onTutup: () -> Unit) {
     val ctx = LocalContext.current
     if (!isNatal()) {
-        Text("Misi selesai! Selamat beraktivitas, Queen 💛", textAlign = TextAlign.Center)
+        Text("Misi selesai! Selamat beraktivitas, Queen Leri 💛", textAlign = TextAlign.Center)
         Button(onClick = onTutup) { Text("Tutup") }
         return
     }

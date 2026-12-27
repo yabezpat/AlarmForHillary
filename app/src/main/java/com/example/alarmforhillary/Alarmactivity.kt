@@ -1,5 +1,10 @@
 package com.example.alarmforhillary
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -68,7 +73,7 @@ class AlarmActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        muatTema(this)
+        pakaiTema(this, 1)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -86,7 +91,7 @@ class AlarmActivity : ComponentActivity() {
             override fun handleOnBackPressed() { /* tidak melakukan apa-apa */ }
         })
 
-        setContent { NatalTheme { AlarmScreen(this) } }
+        setContent { AlarmTheme { AlarmScreen(this) } }
     }
 
     override fun onResume() {
@@ -102,67 +107,86 @@ class AlarmActivity : ComponentActivity() {
 fun AlarmScreen(activity: ComponentActivity) {
     val ringing by AlarmState.ringing.collectAsState()
     val stage by AlarmState.stage.collectAsState()
-
-    // Alarm selesai (misi tuntas atau lewat 5 menit) -> tutup layar
     var selesai by remember { mutableStateOf(false) }
 
     LaunchedEffect(ringing) {
-        if (!ringing && !selesai) {
+        if (ringing) {
+            selesai = false
+        } else if (!selesai) {
             try { activity.stopLockTask() } catch (_: Exception) { }
             activity.finishAndRemoveTask()
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Krem)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            if (selesai) {
-                LaunchedEffect(Unit) { try { activity.stopLockTask() } catch (_: Exception) { } }
-                Penutup { activity.finishAndRemoveTask() }
-            } else {
-                if (stage != Stage.RING) Progres(stage)
-                when (stage) {
-                    Stage.RING -> RingStage { AlarmState.stage.value = Stage.TYPING }
+    val aktif = AlarmState.aktif
+    val santai = aktif?.santai == true
+    val sekarang = java.time.LocalTime.now()
+    val jam = "%02d:%02d".format(aktif?.hour ?: sekarang.hour, aktif?.minute ?: sekarang.minute)
 
-                    Stage.TYPING -> TypingStage {
-                        AlarmState.quizIndex = Random.nextInt(QuizData.items.size)
-                        AlarmState.stage.value = Stage.QUIZ
-                        AlarmService.sendSong(activity, 2)
-                    }
+    fun keQuiz() {
+        AlarmState.quizIndex = Random.nextInt(QuizData.items.size)
+        AlarmState.stage.value = Stage.QUIZ
+        AlarmService.sendSong(activity, 2)
+    }
 
-                    Stage.QUIZ -> QuizStage {
-                        AlarmState.stage.value = Stage.SCAN
-                        AlarmService.sendSong(activity, 3)
-                    }
+    fun tuntas() {
+        selesai = true
+        AlarmService.sendStop(activity)
+    }
 
-                    Stage.SCAN -> SelfieStage {
-                        AlarmState.stage.value = Stage.VOICE
-                        AlarmService.sendSong(activity, 3, duck = true) // lagu dikecilkan agar mic jelas
-                    }
-
-                    Stage.VOICE -> VoiceStage {
-                        selesai = true
-                        AlarmService.sendStop(activity)
+    Column(
+        Modifier.fillMaxSize().background(if (selesai) Muda else Malam).safeDrawingPadding()
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        if (selesai) {
+            LaunchedEffect(Unit) { try { activity.stopLockTask() } catch (_: Exception) { } }
+            Penutup { activity.finishAndRemoveTask() }
+        } else {
+            Text(aktif?.nama ?: "Alarm", color = Kuning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            Text(jam, color = Color.White, style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.ExtraBold)
+            Text("Yok Cemangat Leri", color = Color.White)
+            if (stage != Stage.RING) {
+                val ke = if (santai) 1 else when (stage) { Stage.TYPING -> 1; Stage.QUIZ -> 2; Stage.SCAN -> 3; else -> 4 }
+                val total = if (santai) 1 else 4
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (i in 1..total) Box(Modifier.size(if (i == ke) 28.dp else 10.dp, 10.dp)
+                        .background(if (i <= ke) Kuning else Color.Gray, CircleShape))
+                }
+                Text(if (ke == total) "Misi terakhir!" else "Misi ke $ke! Sisa ${total - ke} lagi", color = Color.White)
+            }
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    when (stage) {
+                        Stage.RING -> RingStage { if (santai) { keQuiz() } else { AlarmState.stage.value = Stage.TYPING } }
+                        Stage.TYPING -> TypingStage { keQuiz() }
+                        Stage.QUIZ -> QuizStage {
+                            if (santai) tuntas() else {
+                                AlarmState.stage.value = Stage.SCAN
+                                AlarmService.sendSong(activity, 3)
+                            }
+                        }
+                        Stage.SCAN -> SelfieStage {
+                            AlarmState.stage.value = Stage.VOICE
+                            AlarmService.sendSong(activity, 3, duck = true)
+                        }
+                        Stage.VOICE -> VoiceStage { tuntas() }
                     }
                 }
-                TombolDarurat { AlarmService.sendStop(activity) }
             }
+            TombolDarurat { AlarmService.sendStop(activity) }
         }
-        Salju()
     }
 }
 
 /* ===================== Tahap 0: layar alarm berbunyi ===================== */
 @Composable
 fun RingStage(onStart: () -> Unit) {
-    Text("ALARM FOR HILLARY", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     // Taruh gambar kamu di res/drawable/alarm_image.png (atau .jpg)
     Image(
         painter = painterResource(R.drawable.foto6),
@@ -170,7 +194,6 @@ fun RingStage(onStart: () -> Unit) {
         modifier = Modifier.fillMaxWidth().height(320.dp),
         contentScale = ContentScale.Fit
     )
-    Text("Waktunya bangun, Queen Hillary!", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
     Button(onClick = onStart) { Text("MULAI MISI") }
 }
 
@@ -265,7 +288,9 @@ fun SelfieCamera(onStatus: (String) -> Unit, onCaptured: () -> Unit) {
             val preview = Preview.Builder().build()
                 .also { it.setSurfaceProvider(previewView.surfaceProvider) }
             provider.unbindAll()
-            provider.bindToLifecycle(activity, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture)
+            try {
+                provider.bindToLifecycle(activity, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture)
+            } catch (_: Exception) { onStatus("Kameranya bermasalah, pakai tombol cadangan ya.") }
         }, ContextCompat.getMainExecutor(activity))
 
         onDispose {
@@ -324,7 +349,7 @@ fun VoiceStage(onDone: () -> Unit) {
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                 }
                 recognizer.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) { status = "Mendengarkan... ayo teriak!\nSuaranya harus keras Queen" }
+                    override fun onReadyForSpeech(params: Bundle?) { status = "Mendengarkan... ayo teriak!\nSuaranya harus keras Queen Leri" }
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
@@ -337,10 +362,10 @@ fun VoiceStage(onDone: () -> Unit) {
                             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
                                 "Suaranya nda kedengaran, coba lebih keras! (kode $error)"
                             SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                                "Internetnya belum nyala Queen. (kode $error)"
+                                "Internetnya belum nyala Queen Leri. (kode $error)"
                             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                                "Izin micnya belum dikasih Queen. (kode $error)"
-                            else -> "Gagal mengenali suara, coba lagi Queen. (kode $error)"
+                                "Izin micnya belum dikasih Queen Leri. (kode $error)"
+                            else -> "Gagal mengenali suara, coba lagi Queen Leri. (kode $error)"
                         }
                     }
                     override fun onResults(results: Bundle?) {
