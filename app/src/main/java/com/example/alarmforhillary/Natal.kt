@@ -274,3 +274,4 @@ Itu aja, makasihh banyakk atas semuanyaaa🫰
 Lovv
 Yabes😺
 """.trim()
+//oke
