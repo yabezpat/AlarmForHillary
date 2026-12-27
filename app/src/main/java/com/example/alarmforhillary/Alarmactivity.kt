@@ -151,7 +151,7 @@ fun AlarmScreen(activity: ComponentActivity) {
         } else {
             Text(aktif?.nama ?: "Alarm", color = Kuning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             Text(jam, color = Color.White, style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.ExtraBold)
-            Text("Yok Cemangat Leri", color = Color.White)
+            Text("Yok Cemangatt Leri", color = Color.White)
             if (stage != Stage.RING) {
                 val ke = if (santai) 1 else when (stage) { Stage.TYPING -> 1; Stage.QUIZ -> 2; Stage.SCAN -> 3; else -> 4 }
                 val total = if (santai) 1 else 4
@@ -252,7 +252,7 @@ fun QuizStage(onDone: () -> Unit) {
 }
 
 /* ===================== Misi 3: selfie, harus melek dulu ===================== */
-private const val AMBANG_MELEK = 0.7f // turunkan (misalnya 0.55f) kalau terlalu susah
+private const val AMBANG_MELEK = 0.85f // 0.8f lebih longgar, 0.9f lebih ketat
 
 @Composable
 fun SelfieStage(onDone: () -> Unit) {
@@ -314,7 +314,7 @@ fun SelfieCamera(melek: Boolean?, onMata: (Boolean?) -> Unit, onStatus: (String)
                 provider.unbindAll()
                 provider.bindToLifecycle(activity, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture, analisis)
             } catch (_: Exception) {
-                onStatus("Kameranya bermasalah, pakai tombol cadangan ya.")
+                onStatus("Kameranya bermasalah, pakai tombol cadangan yaa.")
             }
         }, ContextCompat.getMainExecutor(activity))
 
@@ -325,15 +325,25 @@ fun SelfieCamera(melek: Boolean?, onMata: (Boolean?) -> Unit, onStatus: (String)
         }
     }
 
+    // ngantuk lebih dari 1 detik = bukan lagi "melek di percobaan pertama"
+    var pernahNgantuk by remember { mutableStateOf(false) }
+    LaunchedEffect(melek) {
+        if (melek == false) {
+            delay(1000)
+            pernahNgantuk = true
+        }
+    }
+
     AndroidView(
         factory = { previewView },
         modifier = Modifier.fillMaxWidth().height(380.dp).clipToBounds()
     )
     Text(
-        when (melek) {
-            true -> "Dah melek aja beb"
-            false -> "Look at you beb, ngantuk bangett"
-            else -> "Mukanya belum kelihatan, beb"
+        when {
+            melek == null -> "Mukanya belum kelihatan, beb"
+            melek == false -> "Look at you beb, ngantuk bangett"
+            pernahNgantuk -> "Nah gitu dong, harus melek"
+            else -> "Dah melek aja beb"
         },
         style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center
     )
@@ -382,14 +392,14 @@ private fun pantauMata(
                         onMata(null)
                     } else {
                         val p = minOf(wajah.leftEyeOpenProbability ?: 0f, wajah.rightEyeOpenProbability ?: 0f)
-                        skor = skor * 0.6f + p * 0.4f // diratakan supaya tidak kedip-kedip
+                        skor = if (skor == 0f) p else skor * 0.6f + p * 0.4f // diratakan supaya tidak kedip-kedip
                         val sekarang = System.currentTimeMillis()
                         if (skor > AMBANG_MELEK) terakhirMelek = sekarang
                         // tahan 2 detik, karena mata turun saat melihat tombol
                         onMata(sekarang - terakhirMelek < 2000)
                     }
                 }
-                .addOnFailureListener { onStatus("Deteksi mata gagal, pakai tombol cadangan ya.") }
+                .addOnFailureListener { onStatus("Deteksi mata gagal, pakai tombol cadangan yaa.") }
                 .addOnCompleteListener { frame.close() }
         }
     }
@@ -421,7 +431,7 @@ fun VoiceStage(onDone: () -> Unit) {
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                 }
                 recognizer.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) { status = "Mendengarkan... ayo teriak!\nSuaranya harus keras Queen Leri" }
+                    override fun onReadyForSpeech(params: Bundle?) { status = "Mendengarkan... yokk teriak!\nSuaranya kerasin Queenn" }
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
@@ -432,12 +442,12 @@ fun VoiceStage(onDone: () -> Unit) {
                         listening = false
                         status = when (error) {
                             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                                "Suaranya nda kedengaran, coba lebih keras! (kode $error)"
+                                "Suaranya nda kedengaran, coba lebih keras lagii! (kode $error)"
                             SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                                "Internetnya belum nyala Queen Leri. (kode $error)"
+                                "Internetnya belum nyala beb. (kode $error)"
                             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                                "Izin micnya belum dikasih Queen Leri. (kode $error)"
-                            else -> "Gagal mengenali suara, coba lagi Queen Leri. (kode $error)"
+                                "Izin micnya belum dikasih beb. (kode $error)"
+                            else -> "Gagal mengenali suara, coba lagi beb. (kode $error)"
                         }
                     }
                     override fun onResults(results: Bundle?) {

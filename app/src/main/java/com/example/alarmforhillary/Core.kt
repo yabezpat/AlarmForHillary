@@ -75,7 +75,7 @@ object QuizData {
         Quiz("3 hari setelah hari jumat adalah hari...", "Senin|senin|SENIN", "Sabtu, Minggu, Senin..."),
         Quiz("2, 4, 6, 8...", "10|sepuluh|Sepuluh|SEPULUH", "Salahh dongggs"),
         Quiz("Hewan apa yang mengeong", "Kucing|kucing|KUCING", "Jerr, salahhh!"),
-        Quiz("Queen Leri... [Ketik: Cantik Benget]", "Cantik Benget|cantik benget", "Nahloh, typo..")
+        Quiz("Queen Leri... [Ketik: Cantik Benget]", "Cantik Benget|cantik benget|CANTIK BENGET", "Nahloh, typo..")
     )
 }
 
