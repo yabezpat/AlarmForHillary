@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
             AlarmTheme {
                 Box {
                     MainScreen()
-                    if (temaAktif == 0) Salju()
+                    EfekTema()
                 }
             }
         }

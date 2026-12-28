@@ -1,5 +1,6 @@
 package com.example.alarmforhillary
 
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -7,15 +8,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Efek hiasan sesuai tema. Tidak menghalangi sentuhan. */
+val DAFTAR_EFEK = listOf("Tanpa efek", "Salju ❄️", "Gelembung 🫧")
+
+// 0 = mati, 1 = salju, 2 = gelembung
+var efekAktif by mutableStateOf(2)
+
+fun pakaiEfek(c: Context, i: Int) {
+    efekAktif = i
+    c.getSharedPreferences("efek", Context.MODE_PRIVATE).edit().putInt("i", i).apply()
+}
+
+fun muatEfek(c: Context) {
+    efekAktif = c.getSharedPreferences("efek", Context.MODE_PRIVATE).getInt("i", 2)
+}
+
 @Composable
 fun EfekTema() {
-    when (temaAktif) {
-        0 -> Salju()
-        1 -> Gelembung()
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { muatEfek(ctx) }
+    when (efekAktif) {
+        1 -> Salju()
+        2 -> Gelembung()
     }
 }
 
@@ -26,14 +43,22 @@ fun Gelembung() {
         val mulai = withFrameMillis { it }
         while (true) waktu = withFrameMillis { it - mulai }
     }
-    // posisi x, posisi awal, ukuran (0..1)
-    val daftar = remember { List(22) { Triple(Random.nextFloat(), Random.nextFloat(), Random.nextFloat()) } }
+    // satu gelembung per lajur, supaya kiri dan kanan seimbang
+    val daftar = remember {
+        val jumlah = 22
+        List(jumlah) { i ->
+            val lajur = (i * 13) % jumlah
+            val x = (lajur + Random.nextFloat()) / jumlah
+            val awal = (i + Random.nextFloat()) / jumlah
+            Triple(x, awal, Random.nextFloat())
+        }
+    }
 
     Canvas(Modifier.fillMaxSize()) {
         val biru = Color(0xFF6FB7FF)
         daftar.forEachIndexed { i, (x, awal, besar) ->
             val r = size.width * (0.012f + 0.045f * besar)
-            val lama = 9000f + 7000f * (1f - besar) // yang besar naik lebih cepat
+            val lama = 9000f + 7000f * (1f - besar)
             val naik = (awal + waktu / lama) % 1f
             val pusat = Offset(
                 size.width * x + sin(waktu / 700f + i) * r * 0.8f,

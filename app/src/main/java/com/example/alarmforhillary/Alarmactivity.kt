@@ -112,7 +112,7 @@ class AlarmActivity : ComponentActivity() {
         setContent { AlarmTheme {
             Box {
                 AlarmScreen(this@AlarmActivity)
-                if (temaAktif == 0) Salju()
+                EfekTema()
             }
         } }
     }

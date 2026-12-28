@@ -230,7 +230,8 @@ private fun Pengaturan(onKembali: () -> Unit) {
     BackHandler(onBack = onKembali)
 
     Column(
-        Modifier.fillMaxSize().background(Muda).safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(Muda).safeDrawingPadding()
+            .verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         TextButton(onClick = onKembali) { Text("← Kembali") }
@@ -240,6 +241,10 @@ private fun Pengaturan(onKembali: () -> Unit) {
             DAFTAR_TEMA.forEachIndexed { i, t ->
                 Tombol(t[0] as String, Modifier.weight(1f), temaAktif == i) { pakaiTema(ctx, i) }
             }
+        }
+        Text("Efek", fontWeight = FontWeight.Bold, color = Tinta)
+        DAFTAR_EFEK.forEachIndexed { i, nama ->
+            Tombol(nama, aktif = efekAktif == i) { pakaiEfek(ctx, i) }
         }
         Text("Izin dan tes", fontWeight = FontWeight.Bold, color = Tinta)
         Tombol("Izinkan notifikasi, kamera, mic") {
