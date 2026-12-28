@@ -33,9 +33,24 @@ val DAFTAR_TEMA = listOf(
     listOf("Natal 🎄", 0xFF8E1B2C, 0xFFFFF6E9, 0xFFC9982E, 0xFF14392B),
     listOf("Biru", 0xFF1D4E89, 0xFFEEF5FD, 0xFF4FA3E3, 0xFF102A4C),
     listOf("Ungu", 0xFF5B3A8C, 0xFFF5EFFF, 0xFFD17BC0, 0xFF2A1B45),
+    listOf("Sakura 🌸", 0xFFC2547A, 0xFFFFF1F5, 0xFFF2A7BD, 0xFF4A2036),
+    listOf("Malam Bintang 🌙", 0xFF5C6FD6, 0xFF0F1733, 0xFFF5C542, 0xFF080D20),
+    listOf("Matcha 🍵", 0xFF5F7A52, 0xFFF6F3E6, 0xFFA3B585, 0xFF2F3E2A),
+    listOf("Senja 🌇", 0xFFB5487A, 0xFFFFF0E6, 0xFFF08A4B, 0xFF3B1E4F),
 )
 
 var temaAktif by mutableStateOf(0)
+
+const val TEMA_GELAP = 4 // Malam Bintang
+
+// efek pasangan tiap tema, urutannya sama dengan DAFTAR_TEMA
+private val EFEK_TEMA = listOf(1, 2, 2, 3, 4, 8, 5)
+
+/** Dipakai saat tema dipilih: warna dan efek ikut ganti. Efeknya masih bisa diubah sendiri. */
+fun pilihTema(c: Context, i: Int) {
+    pakaiTema(c, i)
+    pakaiEfek(c, EFEK_TEMA[i])
+}
 
 fun pakaiTema(c: Context, i: Int) {
     temaAktif = i
@@ -65,7 +80,7 @@ fun AppRoot() {
             val ctx = LocalContext.current
             DAFTAR_TEMA.forEachIndexed { i, t ->
                 val tanda = if (i == temaAktif) "✓ " else ""
-                Button(onClick = { pakaiTema(ctx, i) }, Modifier.fillMaxWidth()) { Text(tanda + t[0]) }
+                Button(onClick = { pilihTema(ctx, i) }, Modifier.fillMaxWidth()) { Text(tanda + t[0]) }
             }
         }
         "game" -> Halaman("Pop It", { halaman = "menu" }) { PopIt() }

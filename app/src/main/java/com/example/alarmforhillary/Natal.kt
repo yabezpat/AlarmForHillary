@@ -230,7 +230,7 @@ fun Penutup(onTutup: () -> Unit) {
         return
     }
     LaunchedEffect(Unit) { prefs(ctx).edit().putInt("tahun", LocalDate.now().year).apply() }
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Kartu)) {
         Text(SURAT, Modifier.padding(20.dp))
     }
     Galeri()

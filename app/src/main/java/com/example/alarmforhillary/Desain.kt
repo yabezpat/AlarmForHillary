@@ -29,7 +29,8 @@ import java.util.Calendar
 
 var Biru by mutableStateOf(Color(0xFF1D4E89))
 var Muda by mutableStateOf(Color(0xFFEEF5FD))
-val Tinta = Color(0xFF14283F)
+val Tinta: Color get() = if (temaAktif == TEMA_GELAP) Color(0xFFEDF0FF) else Color(0xFF14283F)
+val Kartu: Color get() = if (temaAktif == TEMA_GELAP) Color(0xFF1D2750) else Color.White
 val Kuning = Color(0xFFFFE7A3)
 var Malam by mutableStateOf(Color(0xFF102A4C))
 
@@ -43,13 +44,19 @@ private val Nunito = FontFamily(nunito(500), nunito(700), nunito(800))
 fun AlarmTheme(isi: @Composable () -> Unit) {
     val d = Typography()
     fun TextStyle.n() = copy(fontFamily = Nunito)
+    val dasar = if (temaAktif == TEMA_GELAP) darkColorScheme() else lightColorScheme()
     MaterialTheme(
-        colorScheme = lightColorScheme(primary = Biru, background = Muda, surface = Color.White,
-            onSurface = Tinta, surfaceContainerHighest = Color.White, secondaryContainer = Muda),
+        colorScheme = dasar.copy(primary = Biru, onPrimary = Color.White, background = Muda, surface = Kartu,
+            onSurface = Tinta, onSurfaceVariant = Tinta, surfaceContainerHigh = Kartu,
+            surfaceContainerHighest = Kartu, secondaryContainer = Muda),
         typography = d.copy(bodyLarge = d.bodyLarge.n(), bodyMedium = d.bodyMedium.n(), labelLarge = d.labelLarge.n(),
             titleLarge = d.titleLarge.n(), titleMedium = d.titleMedium.n(),
             headlineSmall = d.headlineSmall.n(), displayLarge = d.displayLarge.n(), headlineMedium = d.headlineMedium.n())
-    ) { ProvideTextStyle(MaterialTheme.typography.bodyLarge, isi) }
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Tinta) {
+            ProvideTextStyle(MaterialTheme.typography.bodyLarge, isi)
+        }
+    }
 }
 
 private val HARI = listOf(2 to "Sen", 3 to "Sel", 4 to "Rab", 5 to "Kam", 6 to "Jum", 7 to "Sab", 1 to "Min")
@@ -65,7 +72,7 @@ private fun Tombol(teks: String, modifier: Modifier = Modifier.fillMaxWidth(), a
     Button(
         onClick = aksi, modifier = modifier.height(56.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (aktif) Biru else Color.White,
+            containerColor = if (aktif) Biru else Kartu,
             contentColor = if (aktif) Color.White else Tinta
         )
     ) { Text(teks, fontWeight = FontWeight.ExtraBold) }
@@ -199,7 +206,7 @@ private fun Atur(awal: AlarmData, onBatal: () -> Unit, onSimpan: (AlarmData) -> 
             HARI.forEach { (no, teks) ->
                 val on = no in days
                 Box(
-                    Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(if (on) Biru else Color.White)
+                    Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(if (on) Biru else Kartu)
                         .clickable { days = if (on) days - no else days + no },
                     contentAlignment = Alignment.Center
                 ) { Text(teks, fontSize = 12.sp, color = if (on) Color.White else Tinta) }
@@ -237,14 +244,22 @@ private fun Pengaturan(onKembali: () -> Unit) {
         TextButton(onClick = onKembali) { Text("← Kembali") }
         Text("Pengaturan", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
         Text("Tema", fontWeight = FontWeight.Bold, color = Tinta)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DAFTAR_TEMA.forEachIndexed { i, t ->
-                Tombol(t[0] as String, Modifier.weight(1f), temaAktif == i) { pakaiTema(ctx, i) }
+        DAFTAR_TEMA.indices.chunked(2).forEach { baris ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                baris.forEach { i ->
+                    Tombol(DAFTAR_TEMA[i][0] as String, Modifier.weight(1f), temaAktif == i) { pilihTema(ctx, i) }
+                }
+                if (baris.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         Text("Efek", fontWeight = FontWeight.Bold, color = Tinta)
-        DAFTAR_EFEK.forEachIndexed { i, nama ->
-            Tombol(nama, aktif = efekAktif == i) { pakaiEfek(ctx, i) }
+        DAFTAR_EFEK.indices.chunked(2).forEach { baris ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                baris.forEach { i ->
+                    Tombol(DAFTAR_EFEK[i], Modifier.weight(1f), efekAktif == i) { pakaiEfek(ctx, i) }
+                }
+                if (baris.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
         Text("Izin dan tes", fontWeight = FontWeight.Bold, color = Tinta)
         Tombol("Izinkan notifikasi, kamera, mic") {
