@@ -224,6 +224,7 @@ fun Penutup(onTutup: () -> Unit) {
             contentScale = ContentScale.Crop
         )
         Text(if (tahunBaru) PESAN_TAHUN_BARU else pesan, Modifier.padding(horizontal = 12.dp), textAlign = TextAlign.Center,
+            color = if (tahunBaru) Color.White else Color.Unspecified,
             style = if (tahunBaru) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge)
         Button(onClick = onTutup) { Text("Tutup") }
         return

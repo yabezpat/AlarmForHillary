@@ -28,11 +28,11 @@ import kotlinx.coroutines.delay
 
 /* ---------- Tema ---------- */
 
-// nama, warna utama, warna latar, warna aksen
+// nama, warna utama, warna latar, warna aksen, latar layar bunyi
 val DAFTAR_TEMA = listOf(
-    listOf("Natal", 0xFF8E1B2C, 0xFFFFF6E9, 0xFFC9982E),
-    listOf("Biru", 0xFF1D4E89, 0xFFEAF4FF, 0xFF4FA3E3),
-    listOf("Ungu", 0xFF5B3A8C, 0xFFF5EFFF, 0xFFD17BC0),
+    listOf("Natal 🎄", 0xFF8E1B2C, 0xFFFFF6E9, 0xFFC9982E, 0xFF14392B),
+    listOf("Biru", 0xFF1D4E89, 0xFFEEF5FD, 0xFF4FA3E3, 0xFF102A4C),
+    listOf("Ungu", 0xFF5B3A8C, 0xFFF5EFFF, 0xFFD17BC0, 0xFF2A1B45),
 )
 
 var temaAktif by mutableStateOf(0)
@@ -43,11 +43,14 @@ fun pakaiTema(c: Context, i: Int) {
     Marun = Color(t[1] as Long)
     Krem = Color(t[2] as Long)
     Emas = Color(t[3] as Long)
+    Biru = Marun
+    Muda = Krem
+    Malam = Color(t[4] as Long)
     c.getSharedPreferences("tema", Context.MODE_PRIVATE).edit().putInt("i", i).apply()
 }
 
 fun muatTema(c: Context) =
-    pakaiTema(c, c.getSharedPreferences("tema", Context.MODE_PRIVATE).getInt("i", 0))
+    pakaiTema(c, c.getSharedPreferences("tema", Context.MODE_PRIVATE).getInt("i", 1))
 
 /* ---------- Menu utama ---------- */
 

@@ -91,7 +91,7 @@ class AlarmActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pakaiTema(this, 1)
+        muatTema(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -109,7 +109,12 @@ class AlarmActivity : ComponentActivity() {
             override fun handleOnBackPressed() { /* tidak melakukan apa-apa */ }
         })
 
-        setContent { AlarmTheme { AlarmScreen(this) } }
+        setContent { AlarmTheme {
+            Box {
+                AlarmScreen(this@AlarmActivity)
+                if (temaAktif == 0) Salju()
+            }
+        } }
     }
 
     override fun onResume() {
@@ -153,7 +158,7 @@ fun AlarmScreen(activity: ComponentActivity) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(if (selesai) Muda else Malam).safeDrawingPadding()
+        Modifier.fillMaxSize().background(if (selesai && !hariTahunBaru()) Muda else Malam).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, if (selesai) Alignment.CenterVertically else Alignment.Top)
@@ -200,6 +205,7 @@ fun AlarmScreen(activity: ComponentActivity) {
             TombolDarurat { AlarmService.sendStop(activity) }
         }
     }
+    if (selesai && hariTahunBaru()) KembangApi()
 }
 
 /* ===================== Tahap 0: layar alarm berbunyi ===================== */

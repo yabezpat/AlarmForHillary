@@ -4,12 +4,20 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pakaiTema(this, 1) // warna biru
-        setContent { AlarmTheme { MainScreen() } }
+        muatTema(this)
+        setContent {
+            AlarmTheme {
+                Box {
+                    MainScreen()
+                    if (temaAktif == 0) Salju()
+                }
+            }
+        }
     }
 
     override fun onResume() {

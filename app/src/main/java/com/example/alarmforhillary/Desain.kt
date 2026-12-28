@@ -27,11 +27,11 @@ import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 import java.util.Calendar
 
-val Biru = Color(0xFF1D4E89)
-val Muda = Color(0xFFEEF5FD)
+var Biru by mutableStateOf(Color(0xFF1D4E89))
+var Muda by mutableStateOf(Color(0xFFEEF5FD))
 val Tinta = Color(0xFF14283F)
 val Kuning = Color(0xFFFFE7A3)
-val Malam = Color(0xFF102A4C)
+var Malam by mutableStateOf(Color(0xFF102A4C))
 
 @OptIn(ExperimentalTextApi::class)
 private fun nunito(w: Int) =
@@ -119,9 +119,9 @@ fun MainScreen() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Selamat $salam,", color = Tinta)
-                Text("Queen Leri", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
+                Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
             }
-            TextButton(onClick = { setelan = true }) { Text("Izin & tes") }
+            TextButton(onClick = { setelan = true }) { Text("Pengaturan") }
         }
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Biru).padding(24.dp)) {
             Box(Modifier.align(Alignment.TopEnd).size(48.dp).background(Kuning, CircleShape))
@@ -234,7 +234,14 @@ private fun Pengaturan(onKembali: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         TextButton(onClick = onKembali) { Text("← Kembali") }
-        Text("Izin & tes", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
+        Text("Pengaturan", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
+        Text("Tema", fontWeight = FontWeight.Bold, color = Tinta)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DAFTAR_TEMA.forEachIndexed { i, t ->
+                Tombol(t[0] as String, Modifier.weight(1f), temaAktif == i) { pakaiTema(ctx, i) }
+            }
+        }
+        Text("Izin dan tes", fontWeight = FontWeight.Bold, color = Tinta)
         Tombol("Izinkan notifikasi, kamera, mic") {
             val daftar = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) daftar.add(Manifest.permission.POST_NOTIFICATIONS)
