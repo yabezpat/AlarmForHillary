@@ -37,6 +37,7 @@ val DAFTAR_TEMA = listOf(
     listOf("Malam Bintang 🌙", 0xFF5C6FD6, 0xFF0F1733, 0xFFF5C542, 0xFF080D20),
     listOf("Matcha 🍵", 0xFF5F7A52, 0xFFF6F3E6, 0xFFA3B585, 0xFF2F3E2A),
     listOf("Senja 🌇", 0xFFC4562F, 0xFFFFF1E4, 0xFFF5A23C, 0xFF3B1E4F),
+    listOf("Hati 💖", 0xFFC2185B, 0xFFFFEEF3, 0xFFFF6F91, 0xFF3D0F26),
 )
 
 var temaAktif by mutableStateOf(0)
@@ -44,7 +45,7 @@ var temaAktif by mutableStateOf(0)
 const val TEMA_GELAP = 4 // Malam Bintang
 
 // efek pasangan tiap tema, urutannya sama dengan DAFTAR_TEMA
-private val EFEK_TEMA = listOf(1, 2, 9, 3, 4, 8, 10)
+private val EFEK_TEMA = listOf(1, 2, 9, 3, 4, 8, 10, 5)
 
 /** Dipakai saat tema dipilih: warna dan efek ikut ganti. Efeknya masih bisa diubah sendiri. */
 fun pilihTema(c: Context, i: Int) {
