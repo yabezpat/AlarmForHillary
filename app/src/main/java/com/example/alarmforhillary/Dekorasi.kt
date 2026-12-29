@@ -30,9 +30,9 @@ private fun DrawScope.persegi(warna: Color, x: Float, y: Float, l: Float, t: Flo
 private fun DrawScope.garisHalus(warna: Color, x1: Float, y1: Float, x2: Float, y2: Float, tebal: Float = 5f) =
     drawLine(warna, Offset(x1, y1), Offset(x2, y2), tebal, StrokeCap.Round)
 
-private fun DrawScope.poligon(warna: Color, vararg p: Offset) = drawPath(Path().apply {
-    moveTo(p[0].x, p[0].y)
-    for (i in 1 until p.size) lineTo(p[i].x, p[i].y)
+private fun DrawScope.poligon(warna: Color, a: Offset, b: Offset, c: Offset, d: Offset = c) = drawPath(Path().apply {
+    moveTo(a.x, a.y)
+    for (p in listOf(b, c, d)) lineTo(p.x, p.y)
     close()
 }, warna)
 
