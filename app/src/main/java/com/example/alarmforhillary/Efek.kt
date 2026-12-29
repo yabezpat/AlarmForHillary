@@ -54,7 +54,6 @@ fun EfekTema() {
             9 -> KupuKupu()
             10 -> BurungSenja()
         }
-        Kejutan()
     }
 }
 

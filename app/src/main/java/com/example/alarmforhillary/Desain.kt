@@ -120,7 +120,7 @@ fun MainScreen() {
     val berikut = alarms.filter { it.enabled }.minByOrNull { AlarmScheduler.nextTime(it) }
 
     Column(
-        Modifier.fillMaxSize().background(Muda).safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -191,7 +191,7 @@ private fun Atur(awal: AlarmData, onBatal: () -> Unit, onSimpan: (AlarmData) -> 
     BackHandler(onBack = onBatal)
 
     Column(
-        Modifier.fillMaxSize().background(Muda).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         TextButton(onClick = onBatal) { Text("← Batal") }
@@ -237,7 +237,7 @@ private fun Pengaturan(onKembali: () -> Unit) {
     BackHandler(onBack = onKembali)
 
     Column(
-        Modifier.fillMaxSize().background(Muda).safeDrawingPadding()
+        Modifier.fillMaxSize().safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

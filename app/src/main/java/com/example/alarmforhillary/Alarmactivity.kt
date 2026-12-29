@@ -112,7 +112,6 @@ class AlarmActivity : ComponentActivity() {
         setContent { AlarmTheme {
             Box {
                 AlarmScreen(this@AlarmActivity)
-                EfekTema()
             }
         } }
     }
@@ -157,8 +156,12 @@ fun AlarmScreen(activity: ComponentActivity) {
         AlarmService.sendStop(activity)
     }
 
+    // latar dan efek di belakang; dimatikan saat surat tahun baru dibaca
+    Box(Modifier.fillMaxSize().background(if (selesai && !hariTahunBaru()) Muda else Malam)) {
+        if (!(selesai && hariTahunBaru())) EfekTema()
+    }
     Column(
-        Modifier.fillMaxSize().background(if (selesai && !hariTahunBaru()) Muda else Malam).safeDrawingPadding()
+        Modifier.fillMaxSize().safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, if (selesai) Alignment.CenterVertically else Alignment.Top)
