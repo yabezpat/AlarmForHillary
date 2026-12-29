@@ -1,5 +1,7 @@
 package com.example.alarmforhillary
 
+import android.media.MediaPlayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -29,11 +31,18 @@ fun Pembuka(onSelesai: () -> Unit) {
     val selesai by rememberUpdatedState(onSelesai)
     val ukur = rememberTextMeasurer()
     val boneka = remember { BonekaPembuka() }
+    val ctx = LocalContext.current
+    val suara = remember { MediaPlayer.create(ctx, R.raw.pembuka) }
+    DisposableEffect(Unit) { onDispose { suara?.release() } }
 
     BackHandler { selesai() }
     LaunchedEffect(Unit) {
+        withFrameMillis { } // tunggu layar pertama siap
         val mulai = withFrameMillis { it }
-        while (t < 9.5f) t = (withFrameMillis { it } - mulai) / 1000f
+        suara?.start()
+        while (t < 9.5f && !AlarmState.ringing.value) {
+            t = (withFrameMillis { it } - mulai) / 1000f
+        }
         selesai()
     }
 
@@ -42,7 +51,6 @@ fun Pembuka(onSelesai: () -> Unit) {
         val h = size.height
         drawRect(Brush.verticalGradient(listOf(Color(0xFF050814), Malam)))
 
-        matahari(t, w, h)
         alarmFor(t, ukur)
         hillary(t, ukur)
 
@@ -128,27 +136,6 @@ private fun DrawScope.hillary(t: Float, ukur: TextMeasurer) {
         drawText(hasil, color = Color.White, topLeft = Offset(kiri, atas), shadow = Shadow(Color(0xCC000000), Offset(0f, 4f), 18f))
     }
     if (p < 1f) drawCircle(Kuning, size.width * 0.012f, Offset(ujung, atas + hasil.size.height * (0.55f + 0.15f * sin(t * 25f))))
-}
-
-/* Matahari terbit sambil menguap */
-private fun DrawScope.matahari(t: Float, w: Float, h: Float) {
-    val naik = maju(t, 2.8f, 4.6f)
-    if (naik <= 0f) return
-    val r = w * 0.2f
-    val c = Offset(w * 0.5f, h * 0.56f - h * 0.19f * naik)
-    drawCircle(Brush.radialGradient(listOf(Color(0x77FFB347), Color.Transparent), c, r * 2.2f), r * 2.2f, c, alpha = naik)
-    drawCircle(Color(0xFFFF9F43), r, c, alpha = naik)
-    val garis = Color(0xFF7A3E12).copy(alpha = naik)
-    for (k in listOf(-1f, 1f)) { // mata merem
-        drawArc(
-            garis, 0f, 180f, false, c + Offset(k * r * 0.42f - r * 0.16f, -r * 0.3f),
-            Size(r * 0.32f, r * 0.2f), style = Stroke(r * 0.05f, cap = StrokeCap.Round)
-        )
-    }
-    val nguap = maju(t, 3.8f, 4.5f) * (1f - maju(t, 5.4f, 6f))
-    val lebar = r * (0.22f + 0.12f * nguap)
-    val tinggi = r * (0.05f + 0.4f * nguap)
-    drawOval(garis, c + Offset(-lebar / 2, r * 0.42f - tinggi / 2), Size(lebar, tinggi))
 }
 
 private fun DrawScope.jamWeker(c: Offset, r: Float, miring: Float, bunyi: Boolean) {
