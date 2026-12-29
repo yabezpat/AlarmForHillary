@@ -180,7 +180,7 @@ private fun TombolTahan(onStop: () -> Unit) {
         ) {
             Text("DARURAT", color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
-//    }
+    }
 //    Text("Tahan 10 detik untuk mematikan", color = Color.Gray)
 }
 
