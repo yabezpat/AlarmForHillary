@@ -418,7 +418,7 @@ fun SelfieCamera(melek: Boolean?, onMata: (Boolean?) -> Unit, onStatus: (String)
 
 /** Membaca peluang mata terbuka dari setiap frame kamera (diproses di HP, tanpa internet). */
 @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
-private fun pantauMata(
+fun pantauMata(
     analisis: ImageAnalysis,
     detektor: FaceDetector,
     executor: java.util.concurrent.Executor,

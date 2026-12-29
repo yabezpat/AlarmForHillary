@@ -42,20 +42,36 @@ data class Wajah(
 const val RASIO_BINGKAI = 324f / 452f
 
 @Composable
-fun BingkaiTema(wajah: Wajah?, modifier: Modifier) {
+fun BingkaiTema(
+    wajah: Wajah?,
+    modifier: Modifier,
+    bingkai: Boolean = true,
+    rusa: Boolean = temaAktif == 0,
+    onWaktu: (Float) -> Unit = {}
+) {
     var t by remember { mutableFloatStateOf(0f) }
+    val catatWaktu by rememberUpdatedState(onWaktu)
     LaunchedEffect(Unit) {
         val mulai = withFrameMillis { it }
-        while (true) t = withFrameMillis { (it - mulai) / 1000f }
+        while (true) {
+            t = withFrameMillis { (it - mulai) / 1000f }
+            catatWaktu(t)
+        }
     }
     Canvas(modifier) {
-        val k = size.width / 324f
-        withTransform({
-            scale(k, k, Offset.Zero)
-            translate(-18f, -18f)
-        }) {
+        gambarHiasan(t, wajah, bingkai, rusa)
+    }
+}
+
+fun DrawScope.gambarHiasan(t: Float, wajah: Wajah?, bingkai: Boolean, rusa: Boolean) {
+    val k = size.width / 324f
+    withTransform({
+        scale(k, k, Offset.Zero)
+        translate(-18f, -18f)
+    }) {
+        if (bingkai) {
             when (temaAktif) {
-                0 -> natal(t, wajah, k, size.width, size.height)
+                0 -> saljuNatal(t)
                 1 -> biru(t)
                 2 -> lavender(t)
                 3 -> sakura(t)
@@ -66,6 +82,9 @@ fun BingkaiTema(wajah: Wajah?, modifier: Modifier) {
                 8 -> hujan(t)
                 9 -> galaksi(t)
             }
+        }
+        if (rusa && wajah != null) {
+            filterRusa(wajah, k, size.width, size.height)
         }
     }
 }
@@ -85,14 +104,15 @@ private fun DrawScope.bintang(x: Float, y: Float, r: Float, terang: Float) {
 
 private fun kelip(t: Float, i: Int) = 0.35f + 0.65f * abs(sin(t * 2f + i * 1.3f))
 
-private fun DrawScope.natal(t: Float, wajah: Wajah?, k: Float, lebar: Float, tinggi: Float) {
+private fun DrawScope.saljuNatal(t: Float) {
     for (i in 0 until 22) { // salju di pinggir
         val x = if (i % 2 == 0) 22f + (i * 17) % 50 else 290f + (i * 13) % 48
         val y = 18f + (i * 67 + t * (30f + i % 4 * 8f)) % 452f
         bulat(Color.White.copy(alpha = 0.8f), x + sin(t + i) * 5f, y, 3f + i % 3)
     }
-    if (wajah == null) return
+}
 
+private fun DrawScope.filterRusa(wajah: Wajah, k: Float, lebar: Float, tinggi: Float) {
     // ubah koordinat analisis ke layar (FILL_CENTER), lalu dicerminkan seperti preview kamera depan
     val skala = maxOf(lebar / wajah.lebarGambar, tinggi / wajah.tinggiGambar)
     val geserX = (wajah.lebarGambar * skala - lebar) / 2f
