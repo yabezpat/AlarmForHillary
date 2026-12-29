@@ -8,8 +8,12 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
@@ -17,9 +21,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
@@ -67,18 +77,46 @@ private fun namaHari(days: Set<Int>) = when {
     else -> HARI.filter { it.first in days }.joinToString(", ") { it.second }
 }
 
+/** Tombol yang mengecil saat ditekan lalu membal, plus getar halus. */
 @Composable
-private fun Tombol(teks: String, modifier: Modifier = Modifier.fillMaxWidth(), aktif: Boolean = true, aksi: () -> Unit) {
+private fun Tombol(
+    teks: String, modifier: Modifier = Modifier.fillMaxWidth(), aktif: Boolean = true,
+    tinggi: Dp = 56.dp, aksi: () -> Unit
+) {
+    val sumber = remember { MutableInteractionSource() }
+    val ditekan by sumber.collectIsPressedAsState()
+    val skala by animateFloatAsState(if (ditekan) 0.93f else 1f, spring(dampingRatio = 0.35f), label = "tekan")
+    val getar = LocalHapticFeedback.current
     Button(
-        onClick = aksi, modifier = modifier.height(56.dp),
+        onClick = { getar.performHapticFeedback(HapticFeedbackType.TextHandleMove); aksi() },
+        modifier = modifier.height(tinggi).graphicsLayer { scaleX = skala; scaleY = skala },
+        interactionSource = sumber,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (aktif) Biru else Kartu,
+            containerColor = if (aktif) Biru else Kartu.copy(alpha = 0.85f),
             contentColor = if (aktif) Color.White else Tinta
         )
     ) { Text(teks, fontWeight = FontWeight.ExtraBold) }
 }
 
-/* ---------- Beranda ---------- */
+/** Tombol bulat berisi emoji, mengecil saat ditekan. */
+@Composable
+private fun TombolBulat(ikon: String, nama: String, aksi: () -> Unit) {
+    val sumber = remember { MutableInteractionSource() }
+    val ditekan by sumber.collectIsPressedAsState()
+    val skala by animateFloatAsState(if (ditekan) 0.88f else 1f, spring(dampingRatio = 0.35f), label = "bulat")
+    val getar = LocalHapticFeedback.current
+    Box(
+        Modifier.size(46.dp).graphicsLayer { scaleX = skala; scaleY = skala }
+            .clip(CircleShape).background(Kartu.copy(alpha = 0.85f))
+            .clickable(sumber, LocalIndication.current, onClickLabel = nama) {
+                getar.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                aksi()
+            },
+        contentAlignment = Alignment.Center
+    ) { Text(ikon, fontSize = 20.sp) }
+}
+
+/* ---------- Pindah halaman ---------- */
 @Composable
 fun MainScreen() {
     val ctx = LocalContext.current
@@ -101,69 +139,99 @@ fun MainScreen() {
         if (!AlarmScheduler.schedule(ctx, a)) setelan = true // izin belum ada
     }
 
-    val awal = diedit
-    if (awal != null) {
-        Atur(awal, onBatal = { diedit = null }, onSimpan = { diedit = null; pasang(it) }, onHapus = {
-            AlarmScheduler.cancel(ctx, awal.id)
-            simpan(alarms.filter { it.id != awal.id })
-            diedit = null
-        })
-        return
+    AnimatedContent(
+        targetState = diedit to setelan,
+        transitionSpec = {
+            (fadeIn(tween(250)) + slideInHorizontally { it / 4 }) togetherWith fadeOut(tween(150))
+        },
+        contentKey = { (a, s) -> if (a != null) 1 else if (s) 2 else 0 },
+        label = "halaman"
+    ) { (awal, diSetelan) ->
+        if (awal != null) {
+            Atur(awal, onBatal = { diedit = null }, onSimpan = { diedit = null; pasang(it) }, onHapus = {
+                AlarmScheduler.cancel(ctx, awal.id)
+                simpan(alarms.filter { it.id != awal.id })
+                diedit = null
+            })
+        } else if (diSetelan) {
+            Pengaturan { setelan = false }
+        } else {
+            Beranda(alarms, sekarang, onEdit = { diedit = it }, onPasang = { pasang(it) },
+                onSetelan = { setelan = true })
+        }
     }
-    if (setelan) {
-        Pengaturan { setelan = false }
-        return
-    }
+}
 
+/* ---------- Beranda ---------- */
+@Composable
+private fun Beranda(
+    alarms: List<AlarmData>, sekarang: Long,
+    onEdit: (AlarmData) -> Unit, onPasang: (AlarmData) -> Unit, onSetelan: () -> Unit
+) {
+    val ctx = LocalContext.current
     val jam = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val salam = when (jam) { in 4..10 -> "pagi"; in 11..14 -> "siang"; in 15..17 -> "sore"; else -> "malam" }
     val berikut = alarms.filter { it.enabled }.minByOrNull { AlarmScheduler.nextTime(it) }
+    val naikTurun by rememberInfiniteTransition(label = "langit").animateFloat(
+        -5f, 5f, infiniteRepeatable(tween(3000), RepeatMode.Reverse), label = "benda"
+    )
 
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Text("Selamat $salam,", color = Tinta)
-            Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 34.sp, lineHeight = 42.sp,
-                fontWeight = FontWeight.ExtraBold, color = Tinta)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { modeLihat = true }) { Text("Lihat tema") }
-                TextButton(onClick = { setelan = true }) { Text("Pengaturan") }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Selamat $salam,", color = Tinta)
+                    Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 30.sp, lineHeight = 38.sp,
+                        fontWeight = FontWeight.ExtraBold, color = Tinta)
+                }
+                TombolBulat("🖼️", "Lihat tema") { modeLihat = true }
+                TombolBulat("⚙️", "Pengaturan", onSetelan)
             }
-        }
-        // hanya ada selama hari suratnya terbuka
-        if (sekarang > 0 && kadoSudahDibuka(ctx)) Tombol("💌 Buka surat lagi") { bacaSurat = true }
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Biru).padding(24.dp)) {
-            Box(Modifier.align(Alignment.TopEnd).size(48.dp).background(Kuning, CircleShape))
-            if (jam !in 6..17) Box(Modifier.align(Alignment.TopEnd).offset(10.dp, (-8).dp).size(42.dp).background(Biru, CircleShape))
-            Column {
-                Text(if (berikut == null) "Belum ada alarm aktif" else "Alarm berikutnya", color = Color.White)
-                if (berikut != null) {
-                    val menit = ((AlarmScheduler.nextTime(berikut) - sekarang) / 60_000).coerceAtLeast(0)
-                    Text("%02d:%02d".format(berikut.hour, berikut.minute), fontSize = 56.sp,
-                        fontWeight = FontWeight.ExtraBold, color = Color.White)
-                    val hari = if (menit >= 1440) "${menit / 1440} hari " else ""
-                    Text("$hari${menit % 1440 / 60} jam ${menit % 60} menit lagi", color = Color.White)
+            // surat cadangan: di hari Tahun Baru tetap bisa dibuka mulai jam 9 walau alarm terlewat
+            if (sekarang > 0 && (kadoSudahDibuka(ctx) || (hariTahunBaru() && jam >= 9)))
+                Tombol("💌 Buka surat") { bacaSurat = true }
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(listOf(Biru, lerp(Biru, Malam, 0.65f)))).padding(24.dp)
+            ) {
+                Box(Modifier.align(Alignment.TopEnd).offset(y = naikTurun.dp)) {
+                    Text(if (jam in 6..17) "☀️" else "🌙", fontSize = 40.sp)
+                }
+                Column {
+                    Text(if (berikut == null) "Belum ada alarm aktif" else "Alarm berikutnya", color = Color.White)
+                    if (berikut != null) {
+                        val menit = ((AlarmScheduler.nextTime(berikut) - sekarang) / 60_000).coerceAtLeast(0)
+                        Text("%02d:%02d".format(berikut.hour, berikut.minute), fontSize = 56.sp,
+                            fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        val hari = if (menit >= 1440) "${menit / 1440} hari " else ""
+                        Text("$hari${menit % 1440 / 60} jam ${menit % 60} menit lagi", color = Color.White)
+                    }
                 }
             }
-        }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(alarms, key = { it.id }) { a ->
-                Card(Modifier.fillMaxWidth().clickable { diedit = a }, shape = RoundedCornerShape(24.dp)) {
-                    Row(Modifier.padding(20.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(a.nama, fontWeight = FontWeight.Bold, color = Biru)
-                            Text("%02d:%02d".format(a.hour, a.minute), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(namaHari(a.days), fontSize = 14.sp)
+            LazyColumn(
+                Modifier.weight(1f), contentPadding = PaddingValues(bottom = 88.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(alarms, key = { it.id }) { a ->
+                    Card(
+                        Modifier.fillMaxWidth().alpha(if (a.enabled) 1f else 0.55f).clickable { onEdit(a) },
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = Kartu.copy(alpha = 0.85f))
+                    ) {
+                        Row(Modifier.padding(20.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(a.nama, fontWeight = FontWeight.Bold, color = Biru)
+                                Text("%02d:%02d".format(a.hour, a.minute), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(namaHari(a.days), fontSize = 14.sp)
+                            }
+                            Switch(checked = a.enabled, onCheckedChange = { onPasang(a.copy(enabled = it)) })
                         }
-                        Switch(checked = a.enabled, onCheckedChange = { pasang(a.copy(enabled = it)) })
                     }
                 }
             }
         }
-        Tombol("+ Tambah alarm") {
-            diedit = AlarmData((alarms.maxOfOrNull { it.id } ?: 0) + 1, 6, 0, SEMUA_HARI, true)
+        Tombol("＋", Modifier.align(Alignment.BottomEnd).width(72.dp), tinggi = 72.dp) {
+            onEdit(AlarmData((alarms.maxOfOrNull { it.id } ?: 0) + 1, 6, 0, SEMUA_HARI, true))
         }
     }
 }
@@ -232,7 +300,27 @@ private fun Atur(awal: AlarmData, onBatal: () -> Unit, onSimpan: (AlarmData) -> 
     }
 }
 
-/* ---------- Izin dan tes ---------- */
+/* ---------- Tema, efek, izin ---------- */
+@Composable
+private fun KartuTema(i: Int, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val t = DAFTAR_TEMA[i]
+    val dipilih = temaAktif == i
+    Card(
+        modifier.clickable { pilihTema(ctx, i) },
+        shape = RoundedCornerShape(20.dp),
+        border = if (dipilih) BorderStroke(3.dp, Biru) else null,
+        colors = CardDefaults.cardColors(containerColor = Kartu.copy(alpha = 0.9f))
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (n in 1..4) Box(Modifier.size(22.dp).clip(CircleShape).background(Color(t[n] as Long)))
+            }
+            Text((if (dipilih) "✓ " else "") + t[0], fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 @Composable
 private fun Pengaturan(onKembali: () -> Unit) {
     val ctx = LocalContext.current
@@ -250,9 +338,7 @@ private fun Pengaturan(onKembali: () -> Unit) {
         Text("Tema", fontWeight = FontWeight.Bold, color = Tinta)
         DAFTAR_TEMA.indices.chunked(2).forEach { baris ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                baris.forEach { i ->
-                    Tombol(DAFTAR_TEMA[i][0] as String, Modifier.weight(1f), temaAktif == i) { pilihTema(ctx, i) }
-                }
+                baris.forEach { KartuTema(it, Modifier.weight(1f)) }
                 if (baris.size == 1) Spacer(Modifier.weight(1f))
             }
         }

@@ -80,6 +80,7 @@ class AlarmService : Service() {
     private var started = false
     private var volume = 1f
     private var duck = false
+    private var volumeAwal = -1
     private val berhenti = Runnable { stopAlarm() }
 
     private val keepVolumeMax = object : Runnable {
@@ -123,6 +124,7 @@ class AlarmService : Service() {
     }
 
     private fun startAlarm() {
+        volumeAwal = getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM)
         AlarmState.reset()
         AlarmState.ringing.value = true
 
@@ -193,6 +195,8 @@ class AlarmService : Service() {
 
     private fun stopAlarm() {
         handler.removeCallbacksAndMessages(null)
+        if (volumeAwal >= 0) getSystemService(AudioManager::class.java)
+            .setStreamVolume(AudioManager.STREAM_ALARM, volumeAwal, 0)
         player?.release()
         player = null
         getSystemService(Vibrator::class.java)?.cancel()

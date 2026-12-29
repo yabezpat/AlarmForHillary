@@ -32,7 +32,17 @@ fun Pembuka(onSelesai: () -> Unit) {
     val ukur = rememberTextMeasurer()
     val ctx = LocalContext.current
     val suara = remember { MediaPlayer.create(ctx, R.raw.pembuka) }
-    DisposableEffect(Unit) { onDispose { suara?.release() } }
+    val penguat = remember {
+        suara?.let {
+            runCatching {
+                android.media.audiofx.LoudnessEnhancer(it.audioSessionId).apply {
+                    setTargetGain(1000)
+                    enabled = true
+                }
+            }.getOrNull()
+        }
+    }
+    DisposableEffect(Unit) { onDispose { penguat?.release(); suara?.release() } }
 
     BackHandler { selesai() }
     LaunchedEffect(Unit) {
