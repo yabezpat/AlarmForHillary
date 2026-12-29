@@ -41,6 +41,7 @@ fun EfekTema() {
     // dibuat transparan supaya tulisan tetap terbaca, lebih samar lagi saat mengerjakan misi
     val bunyi by AlarmState.ringing.collectAsState()
     Box(Modifier.fillMaxSize().graphicsLayer(alpha = if (bunyi) 0.35f else 0.65f)) {
+        LatarTema()
         when (efekAktif) {
             1 -> Salju()
             2 -> Gelembung()
@@ -53,6 +54,7 @@ fun EfekTema() {
             9 -> KupuKupu()
             10 -> BurungSenja()
         }
+        Kejutan()
     }
 }
 
