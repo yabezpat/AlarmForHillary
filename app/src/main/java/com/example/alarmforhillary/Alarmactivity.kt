@@ -70,6 +70,11 @@ import kotlin.random.Random
 import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.aspectRatio
+import com.google.mlkit.vision.face.FaceLandmark
 
 val KALIMAT_KETIK = listOf(
     "HILLARY SUDAH BANGUN DAN SIAP BERAKTIVITAS",
@@ -77,7 +82,7 @@ val KALIMAT_KETIK = listOf(
     "HELLO WORLD HILLARY SIAP BERSINAR",
     "BERSIAPLAH TEKDUS UNER, HILLARY IS COMING",
     "MINUM DULU BARU LANJUT BUKA HP",
-    "BATMAN BILANG SEMANGAT YA MY QUEEN"
+    "BATMAN BILANG, SEMANGAT YA MY QUEEN"
 )
 val KALIMAT_UCAP = listOf(
     "Hello World, Hileri sudah bangun",
@@ -254,7 +259,7 @@ fun QuizStage(onDone: () -> Unit) {
         }
     }
 
-    Text("Sekarang Quizz!", style = MaterialTheme.typography.titleLarge)
+    Text("Sekarang Quiz!", style = MaterialTheme.typography.titleLarge)
     Text(quiz.question, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     OutlinedTextField(
         value = answer,
@@ -267,7 +272,7 @@ fun QuizStage(onDone: () -> Unit) {
         enabled = !correct,
         onClick = {
             if (quiz.answers.contains(answer.trim())) {
-                feedback = "[NAIZZ COCOKS]"
+                feedback = "NAIZ COCOKS"
                 correct = true
             } else {
                 feedback = quiz.wrongText
@@ -289,9 +294,9 @@ fun SelfieStage(onDone: () -> Unit) {
     var status by remember { mutableStateOf("") }
     var melek by remember { mutableStateOf<Boolean?>(null) } // null = muka belum kelihatan
 
-    Text("Selfie yukks! Tenang, nda bakal terkirim ji ke HP ku hasil selfienyaa",
+    Text("Selfie yuks! Tenang, nda bakal terkirim ji ke HP ku hasil selfienya",
         style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-    Text("Buka mata lebar-lebar, jangan lupa senyum maniez", textAlign = TextAlign.Center)
+    Text("Buka mata lebar-lebar. Jangan lupa senyum maniez", textAlign = TextAlign.Center)
     PermissionGate(android.Manifest.permission.CAMERA) {
         SelfieCamera(
             melek = melek,
@@ -328,12 +333,18 @@ fun SelfieCamera(melek: Boolean?, onMata: (Boolean?) -> Unit, onStatus: (String)
         FaceDetection.getClient(
             FaceDetectorOptions.Builder()
                 .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
                 .build()
         )
     }
 
+    var wajah by remember { mutableStateOf<Wajah?>(null) }
+    var kilat by remember { mutableStateOf(false) }
+    val terangKilat by animateFloatAsState(if (kilat) 0.9f else 0f, tween(120), label = "kilat",
+        finishedListener = { if (it > 0f) kilat = false })
+
     DisposableEffect(Unit) {
-        pantauMata(analisis, detektor, ContextCompat.getMainExecutor(activity), onMata, onStatus)
+        pantauMata(analisis, detektor, ContextCompat.getMainExecutor(activity), onMata, { wajah = it }, onStatus)
         val providerFuture = ProcessCameraProvider.getInstance(activity)
         providerFuture.addListener({
             try {
@@ -363,38 +374,46 @@ fun SelfieCamera(melek: Boolean?, onMata: (Boolean?) -> Unit, onStatus: (String)
         }
     }
 
-    AndroidView(
-        factory = { previewView },
-        modifier = Modifier.fillMaxWidth().height(380.dp).clipToBounds()
-    )
+    // kamera + bingkai tema + tombol jepret
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Biru).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(RASIO_BINGKAI).clip(RoundedCornerShape(22.dp))) {
+            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize().clipToBounds())
+            BingkaiTema(wajah, Modifier.fillMaxSize())
+            if (terangKilat > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = terangKilat)))
+        }
+        TombolJepret(aktif = melek == true) {
+            kilat = true
+            val file = File(activity.cacheDir, "selfie_${System.currentTimeMillis()}.jpg")
+            val options = ImageCapture.OutputFileOptions.Builder(file).build()
+            imageCapture.takePicture(
+                options,
+                ContextCompat.getMainExecutor(activity),
+                object : ImageCapture.OnImageSavedCallback {
+                    override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                        file.delete()
+                        onStatus("Cantikkk nyaa!")
+                        onCaptured()
+                    }
+                    override fun onError(exception: ImageCaptureException) {
+                        onStatus("Gagal mengambil foto, ayok coba lagi.")
+                    }
+                }
+            )
+        }
+    }
     Text(
         when {
             melek == null -> "Mukanya belum kelihatan, beb"
-            melek == false -> "Look at you beb, ngantuk bangett"
+            melek == false -> "Wallah beb, ngantuk bangett"
             pernahNgantuk -> "Nah gitu dong, harus melek"
             else -> "Dah melek aja beb"
         },
         style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center
     )
-    Button(enabled = melek == true, onClick = {
-        val file = File(activity.cacheDir, "selfie_${System.currentTimeMillis()}.jpg")
-        val options = ImageCapture.OutputFileOptions.Builder(file).build()
-        imageCapture.takePicture(
-            options,
-            ContextCompat.getMainExecutor(activity),
-            object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    file.delete()
-                    onStatus("Cantikkk nyaa!")
-                    onCaptured()
-                }
-
-                override fun onError(exception: ImageCaptureException) {
-                    onStatus("Gagal mengambil foto, ayok coba lagi.")
-                }
-            }
-        )
-    }) { Text("=> PRESS HERE BEBEH <=") }
 }
 
 /** Membaca peluang mata terbuka dari setiap frame kamera (diproses di HP, tanpa internet). */
@@ -404,6 +423,7 @@ private fun pantauMata(
     detektor: FaceDetector,
     executor: java.util.concurrent.Executor,
     onMata: (Boolean?) -> Unit,
+    onWajah: (Wajah?) -> Unit,
     onStatus: (String) -> Unit
 ) {
     var skor = 0f
@@ -413,13 +433,22 @@ private fun pantauMata(
         if (gambar == null) {
             frame.close()
         } else {
+            val putar = frame.imageInfo.rotationDegrees
+            val lebar = (if (putar % 180 == 0) frame.width else frame.height).toFloat()
+            val tinggi = (if (putar % 180 == 0) frame.height else frame.width).toFloat()
             detektor.process(InputImage.fromMediaImage(gambar, frame.imageInfo.rotationDegrees))
                 .addOnSuccessListener { daftar ->
                     val wajah = daftar.maxByOrNull { it.boundingBox.width() }
                     if (wajah == null) {
                         skor = 0f
                         onMata(null)
+                        onWajah(null)
                     } else {
+                        val kotak = wajah.boundingBox
+                        val hidung = wajah.getLandmark(FaceLandmark.NOSE_BASE)?.position
+                        onWajah(Wajah(lebar, tinggi, kotak.exactCenterX(), kotak.top.toFloat(), kotak.width().toFloat(),
+                            hidung?.x ?: kotak.exactCenterX(),
+                            (hidung?.y ?: (kotak.top + kotak.height() * 0.62f)) - kotak.height() * 0.04f))
                         val p = minOf(wajah.leftEyeOpenProbability ?: 0f, wajah.rightEyeOpenProbability ?: 0f)
                         skor = if (skor == 0f) p else skor * 0.6f + p * 0.4f // diratakan supaya tidak kedip-kedip
                         val sekarang = System.currentTimeMillis()
@@ -472,12 +501,12 @@ fun VoiceStage(onDone: () -> Unit) {
                         listening = false
                         status = when (error) {
                             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                                "Suaranya nda kedengaran, coba lebih keras lagii! (kode $error)"
+                                "Suaranya nda kedengaran, lebih keras lagii! (kode $error)"
                             SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
                                 "Internetnya belum nyala beb. (kode $error)"
                             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
                                 "Izin micnya belum dikasih beb. (kode $error)"
-                            else -> "Gagal mengenali suara, coba lagi beb. (kode $error)"
+                            else -> "Suaranya asing, coba lagi beb. (kode $error)"
                         }
                     }
                     override fun onResults(results: Bundle?) {

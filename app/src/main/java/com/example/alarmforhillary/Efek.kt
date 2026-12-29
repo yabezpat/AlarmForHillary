@@ -18,9 +18,9 @@ import androidx.compose.ui.platform.LocalContext
 import kotlin.math.sin
 import kotlin.random.Random
 
-val DAFTAR_EFEK = listOf("Tanpa efek", "Salju ❄️", "Gelembung 🫧", "Sakura 🌸", "Kunang-kunang ✨",
-    "Hati 💖", "Hujan 🌧️", "Bintang jatuh ⭐", "Daun gugur 🍃",
-    "Kupu-kupu 🦋", "Burung senja 🌅")
+val DAFTAR_EFEK = listOf("Tanpa efek", "Salju", "Gelembung", "Sakura", "Kunang-kunang",
+    "Hati", "Hujan", "Bintang jatuh", "Daun gugur",
+    "Kupu-kupu", "Burung senja")
 
 // nomor mengikuti urutan DAFTAR_EFEK
 var efekAktif by mutableStateOf(2)

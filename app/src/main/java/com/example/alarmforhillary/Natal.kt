@@ -112,11 +112,11 @@ fun NoPasteField(target: String, onDone: () -> Unit) {
     )
 }
 
-/** Muncul setelah 45 detik kalau kamera atau mic bermasalah. */
+/** Muncul setelah 25 detik kalau kamera atau mic bermasalah. */
 @Composable
 fun Cadangan(onDone: () -> Unit) {
     var tampil by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(45_000); tampil = true }
+    LaunchedEffect(Unit) { delay(25_000); tampil = true }
     if (tampil) {
         Text("Bermasalah? Ketik: SUDAH BANGUN", textAlign = TextAlign.Center)
         NoPasteField("SUDAH BANGUN", onDone)
@@ -180,8 +180,8 @@ private fun TombolTahan(onStop: () -> Unit) {
         ) {
             Text("DARURAT", color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
-    }
-    Text("Tahan 10 detik untuk mematikan", color = Color.Gray)
+//    }
+//    Text("Tahan 10 detik untuk mematikan", color = Color.Gray)
 }
 
 /* ---------- Pesan di layar "Misi selesai" ---------- */
@@ -195,7 +195,7 @@ private val PESAN_SELAIN_PAGI = listOf<String>(
 private val PESAN_BEBAS = listOf( // jam berapa saja
     "Bangga sekali mii Batman sudah bangun Queen-nya",
     "Kalau capek jangan lupa istirahat. Cerita jugak kalau ada sesuatu😸 Cemangattz!",
-    "Breaking News: Hillary sudah bangun🙀",
+    "Breaking News: Hillary sudah bangun🙀 Cemangat-Cemangat",
     "Cemangaatt🫰, Jangan lupa minum bebeh💧",
     "Sudah makan belum, jangan sampai lupa beb🍚",
     "Semangatt cantikk💐"

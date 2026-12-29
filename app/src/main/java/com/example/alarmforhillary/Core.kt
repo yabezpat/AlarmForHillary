@@ -67,7 +67,7 @@ class Quiz(val question: String, answerKeys: String, val wrongText: String) {
 object QuizData {
     val items = listOf(
         Quiz("Berapa bilangan prima dari 1 sampai 10", "4|empat|Empat|EMPAT", "Eitts salah.. btw '1' bukan bilangan prima, terus '2' itu bilangan prima"),
-        Quiz("Apa warna pelangi ke empat", "hijau|Hijau|HIJAU", "Salahhh! (ME-JI-KU-HI-BI-NI-U)"),
+        Quiz("Apa warna ke-empat dari pelangi", "hijau|Hijau|HIJAU", "Salahhh! (ME-JI-KU-HI-BI-NI-U)"),
         Quiz("Berapa jumlah kaki kucing?", "4|empat|Empat|EMPAT", "Wkwkwk masak segitu"),
         Quiz("Ibukota Jawa Timur adalah...", "surabaya|Surabaya|SURABAYA", "Calon anak uner masak nda tau"),
         Quiz("Nomor atom hidrogen adalah...", "1|satu|Satu|SATU", "Salahhh! Ayok dongs anak kimia"),
