@@ -373,3 +373,72 @@ fun DummyYabes() {
     }
     Text("Geser untuk memutar, ketuk untuk tidur atau bangun")
 }
+
+/** Dummy Yabes untuk animasi pembuka. */
+class BonekaPembuka {
+    private val badan = buatBadan()
+    private val path = Path()
+
+    fun gambar(
+        d: DrawScope, x: Float, kaki: Float, skala: Float, sudut: Float,
+        ayunan: Float, lambai: Float, goyang: Float, kedip: Boolean
+    ) = with(d) {
+        val c = cos(sudut)
+        val s = sin(sudut)
+        val putar = (2.4f + goyang) * lambai // lengan diangkat
+        var jauh = 0f
+
+        fun proyeksi(vx: Float, vy: Float, vz: Float): Offset {
+            val dalam = -vx * s + vz * c
+            jauh += dalam + vy * 0.15f
+            return Offset(x + (vx * c + vz * s) * skala, kaki - (vy + 122f) * skala + dalam * 0.15f * skala)
+        }
+
+        for (q in badan) {
+            jauh = 0f
+            var lengan = false
+            q.titik.forEachIndexed { i, v ->
+                var px = v.x
+                var py = v.y
+                var pz = v.z + q.ayun * ayunan
+                if (q.ayun != 0 && v.x > 30f && lambai > 0f) {
+                    lengan = true
+                    val dx = v.x - 44f
+                    val dy = v.y + 20f
+                    px = 44f + dx * cos(putar) - dy * sin(putar)
+                    py = -20f + dx * sin(putar) + dy * cos(putar)
+                    pz += 60f * lambai
+                }
+                val o = proyeksi(px, py, pz)
+                q.layar[i * 2] = o.x
+                q.layar[i * 2 + 1] = o.y
+            }
+            q.jauh = jauh
+            q.tampak = lengan || q.normal?.let { -it.x * s + it.z * c + it.y * 0.15f > -0.1f } ?: true
+        }
+        badan.sortWith { a, b -> a.jauh.compareTo(b.jauh) }
+
+        for (q in badan) {
+            if (!q.tampak) continue
+            val terang = q.normal?.let {
+                (0.7f + 0.3f * max(0f, it.y * 0.5f - it.x * s + it.z * c)).coerceAtMost(1f)
+            } ?: 1f
+            path.reset()
+            path.moveTo(q.layar[0], q.layar[1])
+            for (i in 1..3) path.lineTo(q.layar[i * 2], q.layar[i * 2 + 1])
+            path.close()
+            drawPath(path, lerp(Color.Black, q.warna, terang))
+        }
+
+        if (c > 0.6f) { // wajah
+            fun garis(x1: Float, y1: Float, x2: Float, y2: Float, tebal: Float) = drawLine(
+                Color(0xFF100E10), proyeksi(x1, 45 + y1, 63f), proyeksi(x2, 45 + y2, 63f),
+                tebal * skala, StrokeCap.Round
+            )
+            val mata = if (kedip) 3f else 9f
+            garis(-42f, 4f, -20f, 1f, mata)
+            garis(42f, 4f, 20f, 1f, mata)
+            garis(-7f, -30f, 7f, -30f, 4f)
+        }
+    }
+}

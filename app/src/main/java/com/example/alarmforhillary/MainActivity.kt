@@ -23,11 +23,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.remember
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         muatTema(this)
+        val baruDibuka = savedInstanceState == null
         setContent {
             AlarmTheme {
                 Box(Modifier.fillMaxSize().background(Muda)) {
@@ -38,6 +40,8 @@ class MainActivity : ComponentActivity() {
                     } else if (bacaSurat) LayarSurat { bacaSurat = false }
                     else MainScreen()
                     if (!bacaSurat) Kejutan() // hanya di beranda, tidak saat misi atau surat
+                    var pembuka by remember { mutableStateOf(baruDibuka && !AlarmState.ringing.value) }
+                    if (pembuka) Pembuka { pembuka = false }
                 }
             }
         }
