@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -105,6 +106,9 @@ private fun DrawScope.huruf(y: Boolean, warna: Color, cx: Float, cy: Float, s: F
         g(0.7f, -0.2f, 0.7f, 1f)
     }
 }
+
+// true = tampilan pemandangan penuh tanpa tombol
+var modeLihat by mutableStateOf(false)
 
 /* ===================== Latar mengikuti tema ===================== */
 @Composable
@@ -204,6 +208,42 @@ fun LatarTema() {
                 bukit(Color(0xAAE5668A), 7 * u, 3 * u, 5f)
                 for (i in 0..11) hati(Color(0xFFFFD6E0), (4 + i * 8.5f) * u, h - (3 + i % 3) * u, 1.4f * u)
             }
+            8 -> { // Hujan: awan mendung, bukit basah, dan riak genangan
+                for (i in 0..5) awan(if (i % 2 == 0) Color(0xAA8FA3B8) else Color(0x88A9BACB),
+                    ((i * 27 + d * (1.5f + i % 3)) % 140 - 20) * u, (6 + i % 3 * 5) * u, (6 + i % 2 * 2) * u)
+                bukit(Color(0x778AA6A0), 20 * u, 5 * u, 1f)
+                bukit(Color(0xBB5F7F86), 11 * u, 3 * u, 3.5f)
+                drawOval(Color(0xAA9DBBD3), Offset(8 * u, h - 9 * u), Size(84 * u, 8 * u))
+                for (i in 0..3) {
+                    val p = (d * 0.7f + i * 0.27f) % 1f
+                    val cx = (22 + i * 19) * u
+                    val cy = h - (5 + i % 2 * 2) * u
+                    drawOval(Color.White.copy(alpha = 1f - p), Offset(cx - p * 7 * u, cy - p * 2 * u),
+                        Size(p * 14 * u, p * 4 * u), style = Stroke(3f))
+                }
+            }
+            9 -> { // Galaksi: pita Milky Way, bintang, dan siluet pegunungan
+                val acak = Random(7) // benih tetap supaya bintang tidak berpindah
+                fun pita(p: Float) = Offset(w * (-0.1f + 1.2f * p), h * (0.72f - 0.62f * p))
+                for (i in 0..22) {
+                    val pusat = pita(i / 22f) + Offset((acak.nextFloat() - 0.5f) * 14 * u, (acak.nextFloat() - 0.5f) * 14 * u)
+                    val r = (14 + acak.nextFloat() * 12) * u
+                    val warna = listOf(Color(0x447C6CE0), Color(0x333FA7D6), Color(0x33D279C8))[i % 3]
+                    drawCircle(Brush.radialGradient(listOf(warna, Color.Transparent), pusat, r), r, pusat)
+                }
+                for (i in 0 until 260) { // bintang rapat di sepanjang pita
+                    val geser = (acak.nextFloat() - acak.nextFloat()) * 22 * u
+                    val pusat = pita(acak.nextFloat()) + Offset(geser * 0.7f, geser)
+                    drawCircle(Color.White.copy(alpha = 0.3f + 0.6f * acak.nextFloat()), 1f + 2f * acak.nextFloat(), pusat)
+                }
+                for (i in 0 until 70) {
+                    val pusat = Offset(acak.nextFloat() * w, acak.nextFloat() * h * 0.85f)
+                    drawCircle(Color.White.copy(alpha = 0.35f + 0.35f * sin(d * 2 + i)), 2f + 2f * acak.nextFloat(), pusat)
+                }
+                poligon(Color(0xFF1B2350), Offset(0f, h), Offset(30 * u, h - 28 * u), Offset(64 * u, h))
+                poligon(Color(0xFF151C42), Offset(36 * u, h), Offset(74 * u, h - 22 * u), Offset(w, h - 8 * u), Offset(w, h))
+                bukit(Color(0xFF0A0F26), 5 * u, 2 * u)
+            }
             else -> { // Senja: awan jingga dan siluet gunung
                 if (efekAktif != 10) { // efek burung sudah punya matahari sendiri
                     bulat(Color(0x55FF9E45), w / 2, h - 16 * u, 22 * u)
@@ -230,9 +270,9 @@ fun Kejutan() {
     LaunchedEffect(efekAktif) {
         maju.snapTo(0f)
         while (true) {
-            delay(Random.nextLong(6000, 12000))
+            delay(Random.nextLong(5000, 11001))
             muncul = Random.nextBoolean()
-            kolom = if (Random.nextBoolean()) 0.1f + 0.25f * Random.nextFloat() else 0.65f + 0.25f * Random.nextFloat()
+            kolom = 0.12f + 0.76f * Random.nextFloat()
             benih = Random.nextInt(1_000_000)
             maju.snapTo(0f)
             maju.animateTo(1f, tween(if (muncul) 4500 else 7000, easing = LinearEasing))
@@ -252,20 +292,37 @@ fun Kejutan() {
         val lintas = -15 * u + t * (w + 30 * u)
         val pudar = minOf(1f, t * 5f, (1f - t) * 5f)
         fun c(hex: Long, a: Float = 1f) = Color(hex).copy(alpha = a * if (muncul) pudar else 1f)
-        val tengah = h * 0.3f
+        // posisi, arah, dan sisi diacak ulang tiap kejutan
+        val nasib = Random(benih)
+        val tinggi = nasib.nextFloat()
+        val balik = nasib.nextBoolean()
+        val sisi = nasib.nextInt(3) // 0 = bawah, 1 = kiri, 2 = kanan
+        val tengah = h * (0.18f + 0.52f * tinggi)
+
+        fun cermin(gambar: DrawScope.() -> Unit) =
+            withTransform({ if (balik) scale(-1f, 1f, Offset(w / 2, 0f)) }, gambar)
+
+        // gambar dibuat dengan titik (0, 0) di tepi layar, arah atas = masuk ke layar
+        fun mengintip(gambar: DrawScope.() -> Unit) = withTransform({
+            val y = h * (0.25f + 0.55f * tinggi)
+            when (sisi) {
+                1 -> { translate(0f, y); rotate(90f, Offset.Zero) }
+                2 -> { translate(w, y); rotate(-90f, Offset.Zero) }
+                else -> translate(w * kolom, h)
+            }
+        }, gambar)
 
         when (efekAktif) {
             1 -> if (!muncul) { // kado
                 persegi(c(0xFFD1495B), x - 5 * u, turun - 4 * u, 10 * u, 9 * u)
                 persegi(c(0xFFFFD166), x - u, turun - 4 * u, 2 * u, 9 * u)
                 for (k in listOf(-2f, 2f)) bulat(c(0xFFFFD166), x + k * u, turun - 5 * u, 1.8f * u)
-            } else { // boneka salju mengintip
-                val y = h - pudar * 14 * u
-                bulat(c(0xFFCFE3F5), w * kolom, y + 9 * u, 9 * u)
-                bulat(c(0xFFEAF4FF), w * kolom, y - 3 * u, 6 * u)
-                for (k in listOf(-2f, 2f)) bulat(c(0xFF222222), w * kolom + k * u, y - 4 * u, 0.8f * u)
-                poligon(c(0xFFF28C38), Offset(w * kolom, y - 3 * u), Offset(w * kolom + 6 * u, y - 2 * u),
-                    Offset(w * kolom, y - u))
+            } else mengintip { // boneka salju mengintip
+                val y = -pudar * 14 * u
+                bulat(c(0xFFCFE3F5), 0f, y + 9 * u, 9 * u)
+                bulat(c(0xFFEAF4FF), 0f, y - 3 * u, 6 * u)
+                for (k in listOf(-2f, 2f)) bulat(c(0xFF222222), k * u, y - 4 * u, 0.8f * u)
+                poligon(c(0xFFF28C38), Offset(0f, y - 3 * u), Offset(6 * u, y - 2 * u), Offset(0f, y - u))
             }
             2 -> if (!muncul) { // gelembung berisi hati, pecah di akhir
                 if (t < 0.8f) {
@@ -277,7 +334,7 @@ fun Kejutan() {
                     val r = (t - 0.8f) * 100 * u
                     hati(c(0xFFF2618C, (1f - t) * 5f), x + cos(a) * r, h + 10 * u - 0.8f * h + sin(a) * r, 2 * u)
                 }
-            } else { // ikan kecil lewat
+            } else cermin { // ikan kecil lewat
                 val y = tengah + ayun * 2 * u
                 drawOval(c(0xFFF5A23C), Offset(lintas - 6 * u, y - 3.5f * u), Size(12 * u, 7 * u))
                 poligon(c(0xFFF5A23C), Offset(lintas - 5 * u, y), Offset(lintas - 10 * u, y - 4 * u),
@@ -285,7 +342,7 @@ fun Kejutan() {
                 bulat(c(0xFF222222), lintas + 3 * u, y - u, 0.8f * u)
             }
             3 -> if (!muncul) bunga(c(0xFFFF8FB1), x, turun, 8 * u, t * 9f)
-            else { // pesawat kertas
+            else cermin { // pesawat kertas
                 val y = tengah - t * 15 * u + ayun * 3 * u
                 poligon(c(0xFF7FA8D9), Offset(lintas + 9 * u, y), Offset(lintas - 7 * u, y - 5 * u),
                     Offset(lintas - 3 * u, y))
@@ -296,47 +353,57 @@ fun Kejutan() {
                 bulat(c(0xFFFFB347, 0.25f), x, naik, 11 * u)
                 persegi(c(0xFFF28C38), x - 4.5f * u, naik - 6 * u, 9 * u, 11 * u)
                 persegi(c(0xFFFFE9A3), x - 3 * u, naik + 3 * u, 6 * u, 2 * u)
-            } else for (i in 0 until 20) { // kunang-kunang membentuk hati
-                val a = i * 0.314f
-                val s = sin(a)
-                val hx = 16 * s * s * s
-                val hy = -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))
+            } else { // kunang-kunang membentuk hati, atau huruf y dan h berdampingan
+                val titik = if (nasib.nextBoolean()) List(20) { i ->
+                    val a = i * 0.314f
+                    val s = sin(a)
+                    Offset(16 * s * s * s * 1.5f * u,
+                        -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) * 1.5f * u)
+                } else {
+                    fun garis(geser: Float, x1: Float, y1: Float, x2: Float, y2: Float, n: Int) = List(n) { i ->
+                        val p = i / (n - 1f)
+                        Offset(geser + (x1 + (x2 - x1) * p) * 10 * u, (y1 + (y2 - y1) * p) * 10 * u)
+                    }
+                    val kiri = -13 * u
+                    val kanan = 13 * u
+                    garis(kiri, -0.8f, -0.7f, 0f, 0.4f, 5) + garis(kiri, 0.8f, -0.7f, -0.5f, 1.5f, 8) +
+                            garis(kanan, -0.7f, -1.4f, -0.7f, 1f, 9) + garis(kanan, -0.7f, -0.2f, 0f, -0.6f, 3) +
+                            garis(kanan, 0f, -0.6f, 0.7f, -0.2f, 3) + garis(kanan, 0.7f, -0.2f, 0.7f, 1f, 5)
+                }
+                val pusat = Offset(w * (0.28f + 0.44f * (kolom - 0.12f) / 0.76f), tengah)
                 val rapat = minOf(1f, t * 2.5f)
-                val sx = Random(i).nextFloat() * w
-                val sy = Random(i + 50).nextFloat() * h
-                bulat(c(0xFFF5B800), sx + (w * 0.5f + hx * 2 * u - sx) * rapat,
-                    sy + (tengah + hy * 2 * u - sy) * rapat, 1.3f * u)
+                titik.forEachIndexed { i, p ->
+                    val awal = Offset(Random(i).nextFloat() * w, Random(i + 50).nextFloat() * h)
+                    val kini = awal + (pusat + p - awal) * rapat
+                    bulat(c(0xFFF5B800), kini.x, kini.y, 1.3f * u)
+                }
             }
             5 -> if (!muncul) { // amplop cinta
                 persegi(c(0xFFFFF1F5), x - 7 * u, naik - 5 * u, 14 * u, 10 * u)
                 garisHalus(c(0xFFF2618C), x - 7 * u, naik - 5 * u, x, naik + u)
                 garisHalus(c(0xFFF2618C), x + 7 * u, naik - 5 * u, x, naik + u)
                 hati(c(0xFFD1495B), x, naik + u, 2 * u)
-            } else { // dua hati (kadang huruf y dan h) meliuk, bertemu, lalu meletup
-                val acak = Random(benih)
-                val pakaiHuruf = acak.nextInt(3) == 0
-                for (k in listOf(-1f, 1f)) {
-                    // tiap sisi punya tinggi awal dan gelombang sendiri
-                    val awalY = (acak.nextFloat() - 0.5f) * 60 * u
-                    val liuk = 2f + acak.nextFloat() * 3f
-                    val lebar = (8 + acak.nextFloat() * 12) * u
-                    val fase = acak.nextFloat() * 6.28f
-                    if (t >= 0.65f) continue
+            } else { // dua hati (kadang huruf y dan h) datang dari arah acak, bertemu, lalu meletup
+                val pakaiHuruf = nasib.nextInt(3) == 0
+                val temu = Offset(w * (0.2f + 0.6f * (kolom - 0.12f) / 0.76f), tengah)
+                val datang = nasib.nextFloat() * 6.28f
+                if (t < 0.65f) for (k in 0..1) {
+                    // sisi kedua datang dari arah yang kurang lebih berlawanan
+                    val sudut = datang + k * 3.14f + (nasib.nextFloat() - 0.5f) * 1.4f
+                    val arah = Offset(cos(sudut), sin(sudut))
                     val p = t / 0.65f
-                    val sisa = 1f - p // gelombang mengecil saat mendekat
-                    val hx = w / 2 + k * (sisa * w * 0.5f + 3 * u)
-                    val hy = tengah + sisa * (awalY + sin(p * liuk * 3.14f + fase) * lebar +
-                            sin(p * 17f + fase * 2) * lebar * 0.3f)
-                    if (pakaiHuruf) huruf(k < 0, c(0xFFF2618C), hx, hy, 5 * u)
-                    else hati(c(0xFFF2618C), hx, hy, 4 * u)
-                }
-                if (t >= 0.65f) {
+                    val sisa = 1f - p
+                    val liuk = sin(p * (7f + nasib.nextFloat() * 8f) + nasib.nextFloat() * 6.28f) * 14 * u * sisa
+                    val pos = temu + arah * (sisa * w * 0.9f + 3 * u) + Offset(-arah.y, arah.x) * liuk
+                    if (pakaiHuruf) huruf(k == 0, c(0xFFF2618C), pos.x, pos.y, 5 * u)
+                    else hati(c(0xFFF2618C), pos.x, pos.y, 4 * u)
+                } else {
                     val l = t - 0.65f
-                    hati(c(0xFFD1495B), w / 2, tengah, (4 + 16 * l) * u)
+                    hati(c(0xFFD1495B), temu.x, temu.y, (4 + 16 * l) * u)
                     for (i in 0 until 14) {
                         val sudut = i * 0.449f
                         val r = l * (50 + i % 3 * 20) * u
-                        hati(c(0xFFF2A7BD), w / 2 + cos(sudut) * r, tengah + sin(sudut) * r, 1.6f * u)
+                        hati(c(0xFFF2A7BD), temu.x + cos(sudut) * r, temu.y + sin(sudut) * r, 1.6f * u)
                     }
                 }
             }
@@ -344,52 +411,63 @@ fun Kejutan() {
                 drawArc(c(0xFFD1495B), 180f, 180f, true, Offset(x - 9 * u, turun - 8 * u), Size(18 * u, 16 * u))
                 garisHalus(c(0xFF555555), x, turun, x, turun + 10 * u)
                 garisHalus(c(0xFF555555), x, turun + 10 * u, x + 3 * u, turun + 9 * u)
-            } else listOf(0xFFE5484D, 0xFFF5A23C, 0xFFF5D742, 0xFF6BBF73, 0xFF5B8FD0, 0xFF8E5FC2)
-                .forEachIndexed { i, hex -> // pelangi
-                    val r = w * 0.45f - i * 2.2f * u
-                    drawArc(c(hex, 0.6f), 180f, 180f, false, Offset(w / 2 - r, h * 0.45f - r), Size(2 * r, 2 * r),
-                        style = Stroke(2.2f * u))
+            } else { // pelangi lembut bertumpu pada dua awan
+                val besar = w * (0.24f + 0.16f * nasib.nextFloat())
+                val cx = besar * 0.9f + (w - besar * 1.8f) * (kolom - 0.12f) / 0.76f
+                val cy = h * (0.3f + 0.5f * tinggi)
+                val tebal = 1.6f * u
+                listOf(0xFFF4A6A6, 0xFFF7C59F, 0xFFF6E3A1, 0xFFB5DDB0, 0xFFA9CBEA, 0xFFC7B4E3)
+                    .forEachIndexed { i, hex ->
+                        val r = besar - i * tebal
+                        drawArc(c(hex, 0.55f), 180f, 180f, false, Offset(cx - r, cy - r), Size(2 * r, 2 * r),
+                            style = Stroke(tebal * 1.15f))
+                    }
+                for (k in listOf(-1f, 1f)) {
+                    val kaki = cx + k * (besar - 2.5f * tebal)
+                    awan(c(0xFFB9CBDD), kaki, cy + 1.5f * u, 6.5f * u)
+                    awan(c(0xFFF4F8FC), kaki, cy, 6.5f * u)
                 }
-            7 -> if (!muncul) { // komet besar
+            }
+            7 -> if (!muncul) cermin { // komet besar
                 val kx = w + 10 * u - t * w * 1.3f
-                val ky = h * 0.1f + t * h * 0.35f
+                val ky = h * (0.05f + 0.45f * tinggi) + t * h * 0.35f
                 for (i in 12 downTo 1) bulat(c(0xFFF5C542, 1f - i / 13f), kx + i * 3 * u, ky - i * 1.7f * u,
                     (3.5f - i * 0.22f) * u)
                 bulat(c(0xFFFFF2B0), kx, ky, 4 * u)
             } else { // rasi acak: H, finger heart, atau kucing senyum
-                val pilih = Random(benih).nextInt(RASI.size)
+                val pilih = nasib.nextInt(RASI.size)
+                val cx = w * (0.2f + 0.6f * (kolom - 0.12f) / 0.76f)
                 RASI[pilih].forEach { garis ->
-                    val p = garis.map { Offset(w / 2 + it.first * 1.3f * u, tengah + it.second * 1.3f * u) }
+                    val p = garis.map { Offset(cx + it.first * 1.3f * u, tengah + it.second * 1.3f * u) }
                     for (i in 1 until p.size) drawLine(c(0xFFF5C542, 0.6f), p[i - 1], p[i], 3f)
                     p.forEach { drawCircle(c(0xFFFFF2B0), 1.2f * u, it) }
                 }
-                if (pilih == 1) hati(c(0xFFFF8FB1), w / 2, tengah - 22 * u, 3.5f * u)
+                if (pilih == 1) hati(c(0xFFFF8FB1), cx, tengah - 22 * u, 3.5f * u)
             }
             8 -> if (!muncul) { // semanggi empat daun
                 for (i in 0 until 4) {
                     val a = t * 8f + i * 1.571f
                     hati(c(0xFF4E9A62), x + cos(a) * 4 * u, turun + sin(a) * 4 * u, 2.8f * u)
                 }
-            } else { // kucing mengintip dari bawah
-                val kx = w * kolom
-                val y = h - pudar * 9 * u + 2 * u
+            } else mengintip { // kucing mengintip
+                val y = -pudar * 9 * u + 2 * u
                 val bulu = c(0xFFF0A35E)
-                for (k in listOf(-1f, 1f)) poligon(bulu, Offset(kx + k * 8 * u, y - 3 * u),
-                    Offset(kx + k * 7 * u, y - 12 * u), Offset(kx + k * 2 * u, y - 7 * u))
-                bulat(bulu, kx, y, 9 * u)
-                for (k in listOf(-1f, 1f)) bulat(c(0xFF222222), kx + k * 3.5f * u, y - u, 1.3f * u)
-                bulat(c(0xFFD1495B), kx, y + 2 * u, u)
+                for (k in listOf(-1f, 1f)) poligon(bulu, Offset(k * 8 * u, y - 3 * u),
+                    Offset(k * 7 * u, y - 12 * u), Offset(k * 2 * u, y - 7 * u))
+                bulat(bulu, 0f, y, 9 * u)
+                for (k in listOf(-1f, 1f)) bulat(c(0xFF222222), k * 3.5f * u, y - u, 1.3f * u)
+                bulat(c(0xFFD1495B), 0f, y + 2 * u, u)
             }
             9 -> if (!muncul) kupu(c(0xFFF5B800), x + ayun * 6 * u, turun, 6 * u, abs(sin(t * 60f)))
             else { // bunga mekar dihinggapi kupu-kupu
-                val y = h - 24 * u
+                val y = h * (0.35f + 0.5f * tinggi)
                 garisHalus(c(0xFF6F8F5B), w * kolom, h, w * kolom, y, 1.2f * u)
                 bunga(c(0xFFD17BC0), w * kolom, y, pudar * 8 * u)
                 val datang = maxOf(0f, 0.5f - t) * 2
                 kupu(c(0xFF9B7BD4), w * kolom + datang * 30 * u, y - 6 * u - datang * 30 * u, 4 * u,
                     0.3f + 0.7f * abs(sin(t * 30f)))
             }
-            10 -> if (!muncul) { // balon udara
+            10 -> if (!muncul) cermin { // balon udara
                 val y = tengah + ayun * 2 * u
                 bulat(c(0xFFD1495B), lintas, y - 5 * u, 8 * u)
                 drawOval(c(0xFFFFD166), Offset(lintas - 3 * u, y - 13 * u), Size(6 * u, 16 * u))
@@ -397,7 +475,7 @@ fun Kejutan() {
                 persegi(c(0xFF7A5236), lintas - 2.5f * u, y + 7 * u, 5 * u, 4 * u)
             } else { // bintang pertama
                 val bx = w * kolom
-                val by = h * 0.12f
+                val by = h * (0.08f + 0.4f * tinggi)
                 val r = (4 + 1.5f * sin(t * 25f)) * u
                 bulat(c(0xFFFFE9A3, 0.35f), bx, by, r)
                 garisHalus(c(0xFFF5B800), bx - r, by, bx + r, by)

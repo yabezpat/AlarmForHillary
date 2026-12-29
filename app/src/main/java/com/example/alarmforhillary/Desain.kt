@@ -29,8 +29,8 @@ import java.util.Calendar
 
 var Biru by mutableStateOf(Color(0xFF1D4E89))
 var Muda by mutableStateOf(Color(0xFFEEF5FD))
-val Tinta: Color get() = if (temaAktif == TEMA_GELAP) Color(0xFFEDF0FF) else Color(0xFF14283F)
-val Kartu: Color get() = if (temaAktif == TEMA_GELAP) Color(0xFF1D2750) else Color.White
+val Tinta: Color get() = if (temaGelap) Color(0xFFEDF0FF) else Color(0xFF14283F)
+val Kartu: Color get() = if (temaGelap) Color(0xFF1D2750) else Color.White
 val Kuning = Color(0xFFFFE7A3)
 var Malam by mutableStateOf(Color(0xFF102A4C))
 
@@ -44,7 +44,7 @@ private val Nunito = FontFamily(nunito(500), nunito(700), nunito(800))
 fun AlarmTheme(isi: @Composable () -> Unit) {
     val d = Typography()
     fun TextStyle.n() = copy(fontFamily = Nunito)
-    val dasar = if (temaAktif == TEMA_GELAP) darkColorScheme() else lightColorScheme()
+    val dasar = if (temaGelap) darkColorScheme() else lightColorScheme()
     MaterialTheme(
         colorScheme = dasar.copy(primary = Biru, onPrimary = Color.White, background = Muda, surface = Kartu,
             onSurface = Tinta, onSurfaceVariant = Tinta, surfaceContainerHigh = Kartu,
@@ -128,6 +128,7 @@ fun MainScreen() {
                 Text("Selamat $salam,", color = Tinta)
                 Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
             }
+            TextButton(onClick = { modeLihat = true }) { Text("Lihat tema") }
             TextButton(onClick = { setelan = true }) { Text("Pengaturan") }
         }
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Biru).padding(24.dp)) {

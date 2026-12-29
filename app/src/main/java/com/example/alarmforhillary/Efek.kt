@@ -40,7 +40,7 @@ fun EfekTema() {
     LaunchedEffect(Unit) { muatEfek(ctx) }
     // dibuat transparan supaya tulisan tetap terbaca, lebih samar lagi saat mengerjakan misi
     val bunyi by AlarmState.ringing.collectAsState()
-    Box(Modifier.fillMaxSize().graphicsLayer(alpha = if (bunyi) 0.35f else 0.65f)) {
+    Box(Modifier.fillMaxSize().graphicsLayer(alpha = if (bunyi) 0.35f else if (modeLihat) 1f else 0.65f)) {
         LatarTema()
         when (efekAktif) {
             1 -> Salju()
