@@ -12,8 +12,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 fun hariTahunBaru(): Boolean {
-    val hari = java.time.LocalDate.now()
-    return hari.monthValue == 1 && hari.dayOfMonth == 1 && hari.monthValue == 12 && hari.dayOfMonth == 29
+    return true // TES
 }
 
 @Composable

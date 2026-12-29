@@ -197,15 +197,26 @@ private val PESAN_BEBAS = listOf( // jam berapa saja
     "Sudah makan belum, jangan sampai lupa beb🍚",
     "Semangatt cantikk💐"
 )
-private const val PESAN_TAHUN_BARU =
-    "Happy New Year my Queen🎆\n\n" +
-            "From surat anonim, first fotbar, chat yang nda putus-putus, sampai akhirnya nge-date..\nWhat a long journey, dan masih dekat ki sampai sekarang..\n\n" +
-            "Makacii sudah temani sepanjang tahun kemarin. So happy happy happy to know you and be with you the whole year. Semoga tahun ini tetap ki dekat, dannn... tercapai momennya nantii hehe👀\n\n" +
-            "Kudoakan juga Hillary sehat, bahagia, jadi lebih baik lagi dari tahun-tahun sebelumnya, dan semua targetnya tercapai.\n\n" +
-            "Na tunggu moko uner tahun ini, harus ko datang. Jangan di-PHP unernya. Kutunggu moko jugaa awaowkwo.\n\n" +
-            "Semangatt belajarnyaa, jangan lupa istirahat. Capek boleh, menyerah jangan eaa...\nYabes here, will always support you and be proud of you!\n\n" +
-            "Itu aja, tengkiuu sudah jadi fav person-ku🫰\nLovyu💖\n\n" +
-            "Yabes😺"
+private val PESAN_TAHUN_BARU = """
+Happy New Year my Queen🎆
+
+What a long journey last year. I still don't get how we managed to find each other when the chances were so small. We'd never even had a conversation, and we only caught glimpses of each other, very rarely. For you, it was the color of my phone that made you notice me. For me, it was that glimpse of you when you came to watch my vocal group perform. Because of your courage to take that first step, we had a reason to get to know each other, and we've come this close.
+
+I'll never stop saying "THANK YOU". Last year was one of my best years, and you're the reason. You're not just someone I like, you've become the best bestfriend ever. I'm proud to have someone who always supports me, reminds me about the good and the bad, and listens to my stories. I'm so happy I know you, and even happier if you're happy knowing me too. I hope how we feel about each other stays the same.
+
+I'm sorry for all my mistakes, including when my teasing, my nonstop talking, and my random unimportant stories bothered you. I want to do better. I'm also sorry I can't give you something better yet. Sometimes I feel like I'm too simple, and this app is the only gift I can give you. But I made it with all my heart.
+
+I'm sorry too if you're confused because we're still not official. I'm not holding back because I have doubts about you. There are just some things out of our control. I hope everything works out this year and I get the right moment.
+
+I hope this year you'll be healthy, happy, even better than before, and reach all your goals, especially your biggest dream: getting into Uner. If that's what you really want, go get it. When it gets hard, take a rest, then keep going. Whatever the result, I'll still be proud of you. Uner is waiting for you, and so am I.
+
+If something's bothering you, just tell me. Yabes is here, and I'll keep supporting you, listening to you, and trying to help. Thank you for being my favorite person.
+
+I Love You❤
+
+From the developer of Alarm for Hillary,
+Yabes😺
+""".trim()
 
 @Composable
 fun Penutup(onTutup: () -> Unit) {
@@ -218,7 +229,7 @@ fun Penutup(onTutup: () -> Unit) {
                 .randomOrNull() ?: 0
         }
         val hari = java.time.LocalDate.now()
-        val tahunBaru = hari.monthValue == 1 && hari.dayOfMonth == 1
+        val tahunBaru = true
         if (tahunBaru) LaguSurat()
         val pesan = remember {
             val jam = AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour
