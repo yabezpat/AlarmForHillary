@@ -132,6 +132,8 @@ fun MainScreen() {
                 TextButton(onClick = { setelan = true }) { Text("Pengaturan") }
             }
         }
+        // hanya ada selama hari suratnya terbuka
+        if (sekarang > 0 && kadoSudahDibuka(ctx)) Tombol("💌 Buka surat lagi") { bacaSurat = true }
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Biru).padding(24.dp)) {
             Box(Modifier.align(Alignment.TopEnd).size(48.dp).background(Kuning, CircleShape))
             if (jam !in 6..17) Box(Modifier.align(Alignment.TopEnd).offset(10.dp, (-8).dp).size(42.dp).background(Biru, CircleShape))

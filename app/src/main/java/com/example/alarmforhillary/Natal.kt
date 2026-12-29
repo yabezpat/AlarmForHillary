@@ -51,7 +51,10 @@ fun isNatal(): Boolean {
 }
 
 private fun prefs(c: Context) = c.getSharedPreferences("kado", Context.MODE_PRIVATE)
-fun kadoSudahDibuka(c: Context) = prefs(c).getInt("tahun", 0) == LocalDate.now().year
+// true hanya kalau suratnya sudah terbuka hari ini, dan hari ini memang hari suratnya
+fun kadoSudahDibuka(c: Context) = (isNatal() || hariTahunBaru()) &&
+        prefs(c).getString("terbuka", "") == LocalDate.now().toString()
+private fun tandaiTerbuka(c: Context) = prefs(c).edit().putString("terbuka", LocalDate.now().toString()).apply()
 
 fun sapaan() = when (LocalTime.now().hour) {
     in 4..10 -> "Selamat pagi"
@@ -228,9 +231,11 @@ fun Penutup(onTutup: () -> Unit) {
                 .filter { it != 0 }
                 .randomOrNull() ?: 0
         }
-        val hari = java.time.LocalDate.now()
-        val tahunBaru = true
-        if (tahunBaru) LaguSurat()
+        val tahunBaru = hariTahunBaru()
+        if (tahunBaru) {
+            LaunchedEffect(Unit) { tandaiTerbuka(ctx) }
+            LaguSurat()
+        }
         val pesan = remember {
             val jam = AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour
             ((if (jam in 4..10) PESAN_PAGI else PESAN_SELAIN_PAGI) + PESAN_BEBAS).random()
@@ -246,7 +251,7 @@ fun Penutup(onTutup: () -> Unit) {
         Button(onClick = onTutup) { Text("Tutup") }
         return
     }
-    LaunchedEffect(Unit) { prefs(ctx).edit().putInt("tahun", LocalDate.now().year).apply() }
+    LaunchedEffect(Unit) { tandaiTerbuka(ctx) }
     LaguSurat()
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Kartu)) {
         Text(SURAT, Modifier.padding(20.dp))

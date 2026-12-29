@@ -9,6 +9,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 
@@ -23,8 +35,9 @@ class MainActivity : ComponentActivity() {
                     if (modeLihat) { // hanya pemandangan; ketuk layar atau Back untuk kembali
                         BackHandler { modeLihat = false }
                         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { modeLihat = false } })
-                    } else MainScreen()
-                    Kejutan() // hanya di beranda, tidak saat misi atau surat
+                    } else if (bacaSurat) LayarSurat { bacaSurat = false }
+                    else MainScreen()
+                    if (!bacaSurat) Kejutan() // hanya di beranda, tidak saat misi atau surat
                 }
             }
         }
@@ -34,5 +47,22 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         AlarmScheduler.scheduleAll(this)
         if (AlarmState.ringing.value) startActivity(Intent(this, AlarmActivity::class.java))
+    }
+}
+
+// true = sedang membaca ulang surat dari beranda
+var bacaSurat by mutableStateOf(false)
+
+@Composable
+private fun LayarSurat(onTutup: () -> Unit) {
+    val tahunBaru = !isNatal() && hariTahunBaru()
+    BackHandler(onBack = onTutup)
+    Box(Modifier.fillMaxSize().background(if (tahunBaru) Malam else Muda)) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) { Penutup(onTutup) }
+        if (tahunBaru) KembangApi()
     }
 }
