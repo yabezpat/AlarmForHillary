@@ -1,0 +1,194 @@
+package com.example.alarmforhillary
+
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.camera.core.*
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun LayarKamera(onTutup: () -> Unit) {
+    BackHandler(onBack = onTutup)
+    Column(
+        Modifier.fillMaxSize().background(Malam).safeDrawingPadding().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TextButton(onClick = onTutup, Modifier.align(Alignment.Start)) { Text("← Kembali", color = Kuning) }
+        PermissionGate(android.Manifest.permission.CAMERA) {
+            // HP lama (Android 9 ke bawah) butuh izin penyimpanan untuk masuk galeri
+            if (Build.VERSION.SDK_INT < 29) PermissionGate(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) { IsiKamera() }
+            else IsiKamera()
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.IsiKamera() {
+    val activity = LocalActivity.current as ComponentActivity
+    val scope = rememberCoroutineScope()
+    var bingkai by remember { mutableStateOf(true) }
+    var rusa by remember { mutableStateOf(false) }
+    var depan by remember { mutableStateOf(true) }
+    var wajah by remember { mutableStateOf<Wajah?>(null) }
+    var status by remember { mutableStateOf("") }
+    var sibuk by remember { mutableStateOf(false) }
+    val waktu = remember { floatArrayOf(0f) }
+
+    val previewView = remember {
+        PreviewView(activity).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
+    val jepret = remember { ImageCapture.Builder().build() }
+
+    DisposableEffect(depan) {
+        val analisis = ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+        val detektor = FaceDetection.getClient(
+            FaceDetectorOptions.Builder().setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL).build()
+        )
+        val utama = ContextCompat.getMainExecutor(activity)
+        // overlay dibuat untuk kamera depan (dicerminkan), jadi kamera belakang dibalik lagi
+        pantauMata(analisis, detektor, utama, {}, { w ->
+            wajah = if (depan || w == null) w
+            else w.copy(tengahX = w.lebarGambar - w.tengahX, hidungX = w.lebarGambar - w.hidungX)
+        }, { status = "Filter rusa lagi bermasalah." })
+
+        val future = ProcessCameraProvider.getInstance(activity)
+        var ditutup = false
+        future.addListener({
+            if (!ditutup) try {
+                val provider = future.get()
+                val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                val kamera = if (depan) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+                provider.unbindAll()
+                provider.bindToLifecycle(activity, kamera, preview, jepret, analisis)
+            } catch (_: Exception) {
+                status = "Kameranya bermasalah."
+            }
+        }, utama)
+
+        onDispose {
+            ditutup = true
+            wajah = null
+            analisis.clearAnalyzer()
+            if (future.isDone) try { future.get().unbindAll() } catch (_: Exception) { }
+            detektor.close()
+        }
+    }
+
+    // kotak kamera mengikuti sisa tinggi layar, rasionya tetap
+    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Box(Modifier.aspectRatio(RASIO_BINGKAI).clip(RoundedCornerShape(22.dp))) {
+            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize().clipToBounds())
+            BingkaiTema(wajah, Modifier.fillMaxSize(), bingkai, rusa) { waktu[0] = it }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(bingkai, { bingkai = !bingkai }, { Text("Bingkai", color = Kuning) })
+        FilterChip(rusa, { rusa = !rusa }, { Text("Filter rusa", color = Kuning) })
+        TextButton(onClick = { depan = !depan }) { Text("🔄 Balik", color = Kuning) }
+    }
+    if (status.isNotEmpty()) Text(status, color = Kuning)
+    TombolJepret(aktif = !sibuk) {
+        sibuk = true
+        status = "Menyimpan..."
+        // catat tampilan saat tombol ditekan
+        val t = waktu[0]
+        val muka = wajah
+        val pakaiBingkai = bingkai
+        val pakaiRusa = rusa
+        val cermin = depan
+        jepret.takePicture(ContextCompat.getMainExecutor(activity), object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                scope.launch {
+                    val berhasil = withContext(Dispatchers.Default) {
+                        runCatching {
+                            val foto = image.use { olahFoto(it, cermin) }
+                            tempelHiasan(foto, t, muka, pakaiBingkai, pakaiRusa)
+                            simpanKeGaleri(activity, foto)
+                        }.isSuccess
+                    }
+                    status = if (berhasil) "Tersimpan di galeri!" else "Gagal menyimpan, coba lagi."
+                    sibuk = false
+                }
+            }
+            override fun onError(exception: ImageCaptureException) {
+                status = "Gagal mengambil foto, coba lagi."
+                sibuk = false
+            }
+        })
+    }
+}
+
+/** Putar tegak, cerminkan untuk kamera depan, potong tengah sama seperti preview. */
+private fun olahFoto(image: ImageProxy, cermin: Boolean): Bitmap {
+    val asli = image.toBitmap()
+    val putar = Matrix().apply {
+        postRotate(image.imageInfo.rotationDegrees.toFloat())
+        if (cermin) postScale(-1f, 1f)
+    }
+    val tegak = Bitmap.createBitmap(asli, 0, 0, asli.width, asli.height, putar, true)
+    val lebar = minOf(tegak.width, (tegak.height * RASIO_BINGKAI).toInt())
+    val tinggi = minOf(tegak.height, (tegak.width / RASIO_BINGKAI).toInt())
+    val hasil = Bitmap.createBitmap(lebar, tinggi, Bitmap.Config.ARGB_8888)
+    android.graphics.Canvas(hasil).drawBitmap(
+        tegak, (lebar - tegak.width) / 2f, (tinggi - tegak.height) / 2f, Paint(Paint.FILTER_BITMAP_FLAG)
+    )
+    return hasil
+}
+
+private fun tempelHiasan(foto: Bitmap, t: Float, wajah: Wajah?, bingkai: Boolean, rusa: Boolean) {
+    CanvasDrawScope().draw(
+        Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(foto.asImageBitmap()),
+        Size(foto.width.toFloat(), foto.height.toFloat())
+    ) { gambarHiasan(t, wajah, bingkai, rusa) }
+}
+
+private fun simpanKeGaleri(c: Context, foto: Bitmap) {
+    val data = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "Hillary_${System.currentTimeMillis()}.jpg")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+        if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/AlarmForHillary")
+    }
+    val uri = c.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, data)
+        ?: error("galeri menolak")
+    try {
+        c.contentResolver.openOutputStream(uri)!!.use { check(foto.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
+    } catch (e: Exception) {
+        c.contentResolver.delete(uri, null, null)
+        throw e
+    }
+}

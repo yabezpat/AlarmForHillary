@@ -271,7 +271,7 @@ fun QuizStage(onDone: () -> Unit) {
     Button(
         enabled = !correct,
         onClick = {
-            if (quiz.answers.contains(answer.trim())) {
+            if (quiz.answers.any { it.equals(answer.trim(), ignoreCase = true) }) {
                 feedback = "NAIZ COCOKS"
                 correct = true
             } else {

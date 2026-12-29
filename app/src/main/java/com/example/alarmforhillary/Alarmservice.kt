@@ -39,10 +39,13 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 }
 
-/* ---------- Jadwalkan ulang setelah HP restart ---------- */
+/* ---------- Jadwalkan ulang setelah HP restart atau jam/zona waktu diubah ---------- */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_TIME_CHANGED &&
+            intent.action != Intent.ACTION_TIMEZONE_CHANGED
+        ) return
         AlarmScheduler.scheduleAll(context)
     }
 }

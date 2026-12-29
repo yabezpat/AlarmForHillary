@@ -19,8 +19,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 val DAFTAR_EFEK = listOf("Tanpa efek", "Salju", "Gelembung", "Sakura", "Kunang-kunang",
-    "Hati", "Hujan", "Bintang jatuh", "Daun gugur",
-    "Kupu-kupu", "Burung senja")
+    "Hati", "Hujan", "Bintang", "Daun",
+    "Kupu-kupu", "Burung")
 
 // nomor mengikuti urutan DAFTAR_EFEK
 var efekAktif by mutableStateOf(2)
