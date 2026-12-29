@@ -30,7 +30,6 @@ fun Pembuka(onSelesai: () -> Unit) {
     var t by remember { mutableFloatStateOf(0f) }
     val selesai by rememberUpdatedState(onSelesai)
     val ukur = rememberTextMeasurer()
-    val boneka = remember { BonekaPembuka() }
     val ctx = LocalContext.current
     val suara = remember { MediaPlayer.create(ctx, R.raw.pembuka) }
     DisposableEffect(Unit) { onDispose { suara?.release() } }
@@ -61,9 +60,8 @@ fun Pembuka(onSelesai: () -> Unit) {
         val x = -w * 0.3f + w * 0.54f * jalan
         val berjalan = t > 3f && t < 4.8f
         val lambai = maju(t, 5.3f, 5.7f)
-        if (t > 3f) boneka.gambar(
-            this, x, lantai, skala,
-            sudut = 1.1f * (1f - maju(t, 4.6f, 5f)),
+        if (t > 3f) dummyKostum(
+            x, lantai, skala,
             ayunan = if (berjalan) sin(t * 11f) * 12f else 0f,
             lambai = lambai,
             goyang = sin(t * 9f) * 0.35f,
@@ -73,7 +71,7 @@ fun Pembuka(onSelesai: () -> Unit) {
         /* ----- Kucing, lalu jam ----- */
         val ukuranJam = w * 0.085f
         val taruh = maju(t, 4.8f, 5.3f)
-        val dibawa = Offset(x + w * 0.1f, lantai - 122f * skala)
+        val dibawa = Offset(x + 52f * skala, lantai - 70f * skala) // di tangan kanan
         val diLantai = Offset(w * 0.53f, lantai - ukuranJam)
         val posJam = dibawa + (diLantai - dibawa) * taruh
         val pencet = maju(t, 6.4f, 6.7f)
