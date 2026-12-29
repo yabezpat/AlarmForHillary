@@ -123,13 +123,14 @@ fun MainScreen() {
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Selamat $salam,", color = Tinta)
-                Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
+        Column(Modifier.fillMaxWidth()) {
+            Text("Selamat $salam,", color = Tinta)
+            Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 34.sp, lineHeight = 42.sp,
+                fontWeight = FontWeight.ExtraBold, color = Tinta)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { modeLihat = true }) { Text("Lihat tema") }
+                TextButton(onClick = { setelan = true }) { Text("Pengaturan") }
             }
-            TextButton(onClick = { modeLihat = true }) { Text("Lihat tema") }
-            TextButton(onClick = { setelan = true }) { Text("Pengaturan") }
         }
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Biru).padding(24.dp)) {
             Box(Modifier.align(Alignment.TopEnd).size(48.dp).background(Kuning, CircleShape))

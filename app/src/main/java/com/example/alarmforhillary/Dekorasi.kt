@@ -364,11 +364,11 @@ fun Kejutan() {
                         val p = i / (n - 1f)
                         Offset(geser + (x1 + (x2 - x1) * p) * 10 * u, (y1 + (y2 - y1) * p) * 10 * u)
                     }
-                    val kiri = -13 * u
-                    val kanan = 13 * u
-                    garis(kiri, -0.8f, -0.7f, 0f, 0.4f, 5) + garis(kiri, 0.8f, -0.7f, -0.5f, 1.5f, 8) +
-                            garis(kanan, -0.7f, -1.4f, -0.7f, 1f, 9) + garis(kanan, -0.7f, -0.2f, 0f, -0.6f, 3) +
-                            garis(kanan, 0f, -0.6f, 0.7f, -0.2f, 3) + garis(kanan, 0.7f, -0.2f, 0.7f, 1f, 5)
+                    val kiri = -13 * u // h
+                    val kanan = 13 * u // y
+                    garis(kanan, -0.8f, -0.7f, 0f, 0.4f, 5) + garis(kanan, 0.8f, -0.7f, -0.5f, 1.5f, 8) +
+                            garis(kiri, -0.7f, -1.4f, -0.7f, 1f, 9) + garis(kiri, -0.7f, -0.2f, 0f, -0.6f, 3) +
+                            garis(kiri, 0f, -0.6f, 0.7f, -0.2f, 3) + garis(kiri, 0.7f, -0.2f, 0.7f, 1f, 5)
                 }
                 val pusat = Offset(w * (0.28f + 0.44f * (kolom - 0.12f) / 0.76f), tengah)
                 val rapat = minOf(1f, t * 2.5f)
@@ -386,7 +386,8 @@ fun Kejutan() {
             } else { // dua hati (kadang huruf y dan h) datang dari arah acak, bertemu, lalu meletup
                 val pakaiHuruf = nasib.nextInt(3) == 0
                 val temu = Offset(w * (0.2f + 0.6f * (kolom - 0.12f) / 0.76f), tengah)
-                val datang = nasib.nextFloat() * 6.28f
+                // huruf: h datang dari kiri, y dari kanan, supaya terbaca "hy"
+                val datang = if (pakaiHuruf) 3.14f + (nasib.nextFloat() - 0.5f) else nasib.nextFloat() * 6.28f
                 if (t < 0.65f) for (k in 0..1) {
                     // sisi kedua datang dari arah yang kurang lebih berlawanan
                     val sudut = datang + k * 3.14f + (nasib.nextFloat() - 0.5f) * 1.4f
@@ -395,7 +396,7 @@ fun Kejutan() {
                     val sisa = 1f - p
                     val liuk = sin(p * (7f + nasib.nextFloat() * 8f) + nasib.nextFloat() * 6.28f) * 14 * u * sisa
                     val pos = temu + arah * (sisa * w * 0.9f + 3 * u) + Offset(-arah.y, arah.x) * liuk
-                    if (pakaiHuruf) huruf(k == 0, c(0xFFF2618C), pos.x, pos.y, 5 * u)
+                    if (pakaiHuruf) huruf(k == 1, c(0xFFF2618C), pos.x, pos.y, 5 * u)
                     else hati(c(0xFFF2618C), pos.x, pos.y, 4 * u)
                 } else {
                     val l = t - 0.65f

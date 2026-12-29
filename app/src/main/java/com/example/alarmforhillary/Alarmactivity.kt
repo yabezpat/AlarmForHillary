@@ -214,9 +214,15 @@ fun AlarmScreen(activity: ComponentActivity) {
 /* ===================== Tahap 0: layar alarm berbunyi ===================== */
 @Composable
 fun RingStage(onStart: () -> Unit) {
-    // Taruh gambar kamu di res/drawable/alarm_image.png (atau .jpg)
+    val ctx = LocalContext.current
+    val foto = remember {
+        listOf("alarm", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5", "alarm6", "alarm7", "alarm8", "alarm9") // nama foto tanpa .jpg
+            .map { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }
+            .filter { it != 0 }
+            .randomOrNull() ?: R.drawable.foto6
+    }
     Image(
-        painter = painterResource(R.drawable.foto6),
+        painter = painterResource(foto),
         contentDescription = null,
         modifier = Modifier.fillMaxWidth().height(320.dp),
         contentScale = ContentScale.Fit

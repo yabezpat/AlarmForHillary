@@ -211,9 +211,15 @@ private const val PESAN_TAHUN_BARU =
 fun Penutup(onTutup: () -> Unit) {
     val ctx = LocalContext.current
     if (!isNatal()) {
-        val foto = ctx.resources.getIdentifier("semangat", "drawable", ctx.packageName)
+        val foto = remember {
+            listOf("semangat", "semangat1", "semangat2", "semangat3", "semangat4", "semangat5", "semangat6", "semangat7", "semangat8", "semangat9") // nama foto tanpa .jpg
+                .map { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }
+                .filter { it != 0 }
+                .randomOrNull() ?: 0
+        }
         val hari = java.time.LocalDate.now()
         val tahunBaru = hari.monthValue == 1 && hari.dayOfMonth == 1
+        if (tahunBaru) LaguSurat()
         val pesan = remember {
             val jam = AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour
             ((if (jam in 4..10) PESAN_PAGI else PESAN_SELAIN_PAGI) + PESAN_BEBAS).random()
@@ -230,6 +236,7 @@ fun Penutup(onTutup: () -> Unit) {
         return
     }
     LaunchedEffect(Unit) { prefs(ctx).edit().putInt("tahun", LocalDate.now().year).apply() }
+    LaguSurat()
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Kartu)) {
         Text(SURAT, Modifier.padding(20.dp))
     }
