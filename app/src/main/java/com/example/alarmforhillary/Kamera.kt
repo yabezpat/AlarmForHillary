@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -33,6 +34,7 @@ import androidx.core.content.ContextCompat
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.horizontalScroll
@@ -74,6 +76,10 @@ private fun ColumnScope.IsiKamera() {
         }
     }
     val jepret = remember { ImageCapture.Builder().build() }
+    var kilat by remember { mutableStateOf(false) } // kedip putih saat dijepret
+    LaunchedEffect(kilat) {
+        if (kilat) { delay(90); kilat = false }
+    }
 
     DisposableEffect(depan) {
         val analisis = ImageAnalysis.Builder()
@@ -116,6 +122,7 @@ private fun ColumnScope.IsiKamera() {
         Box(Modifier.aspectRatio(RASIO_BINGKAI).clip(RoundedCornerShape(22.dp))) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize().clipToBounds())
             BingkaiTema(wajah, Modifier.fillMaxSize(), pilihBingkai, pilihEfek) { waktu[0] = it }
+            if (kilat) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.75f)))
         }
     }
     BarisPilihan("Bingkai", DAFTAR_TEMA.map { it[0] as String }, pilihBingkai) { pilihBingkai = it }
@@ -125,6 +132,7 @@ private fun ColumnScope.IsiKamera() {
         TextButton(onClick = { depan = !depan }, Modifier.align(Alignment.CenterEnd)) { Text("🔄 Balik", color = Kuning) }
         TombolJepret(aktif = !sibuk) {
             sibuk = true
+            kilat = true
             status = "Menyimpan..."
             // catat tampilan saat tombol ditekan
             val t = waktu[0]
@@ -173,20 +181,24 @@ private fun BarisPilihan(judul: String, nama: List<String>, terpilih: Int, onPil
     }
 }
 
-/** Putar tegak, cerminkan untuk kamera depan, potong tengah sama seperti preview. */
+/** Putar tegak, cerminkan untuk kamera depan, potong tengah sama seperti preview (sekali gambar saja). */
 private fun olahFoto(image: ImageProxy, cermin: Boolean): Bitmap {
     val asli = image.toBitmap()
-    val putar = Matrix().apply {
-        postRotate(image.imageInfo.rotationDegrees.toFloat())
+    val derajat = image.imageInfo.rotationDegrees
+    val miring = derajat == 90 || derajat == 270
+    val lebarTegak = if (miring) asli.height else asli.width
+    val tinggiTegak = if (miring) asli.width else asli.height
+    val lebar = minOf(lebarTegak, (tinggiTegak * RASIO_BINGKAI).toInt())
+    val tinggi = minOf(tinggiTegak, (lebarTegak / RASIO_BINGKAI).toInt())
+    val matriks = Matrix().apply {
+        postTranslate(-asli.width / 2f, -asli.height / 2f)
+        postRotate(derajat.toFloat())
         if (cermin) postScale(-1f, 1f)
+        postTranslate(lebar / 2f, tinggi / 2f)
     }
-    val tegak = Bitmap.createBitmap(asli, 0, 0, asli.width, asli.height, putar, true)
-    val lebar = minOf(tegak.width, (tegak.height * RASIO_BINGKAI).toInt())
-    val tinggi = minOf(tegak.height, (tegak.width / RASIO_BINGKAI).toInt())
     val hasil = Bitmap.createBitmap(lebar, tinggi, Bitmap.Config.ARGB_8888)
-    android.graphics.Canvas(hasil).drawBitmap(
-        tegak, (lebar - tegak.width) / 2f, (tinggi - tegak.height) / 2f, Paint(Paint.FILTER_BITMAP_FLAG)
-    )
+    android.graphics.Canvas(hasil).drawBitmap(asli, matriks, Paint(Paint.FILTER_BITMAP_FLAG))
+    asli.recycle()
     return hasil
 }
 

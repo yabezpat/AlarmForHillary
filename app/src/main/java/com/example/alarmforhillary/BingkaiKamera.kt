@@ -261,6 +261,13 @@ private fun DrawScope.tepi(tepian: Color, a: Color, b: Color, c: Color) {
         Offset(18f, 18f), Size(324f, 452f)
     )
     val kuas = serong(18f, 18f, 342f, 470f, a, b, c, a)
+    // isi empat sudut luar supaya tidak tampak gelap/kosong
+    drawPath(jalur {
+        moveTo(18f, 18f); lineTo(342f, 18f); lineTo(342f, 470f); lineTo(18f, 470f); close()
+        moveTo(23f, 49f); lineTo(23f, 439f); quadraticTo(23f, 465f, 49f, 465f)
+        lineTo(311f, 465f); quadraticTo(337f, 465f, 337f, 439f); lineTo(337f, 49f)
+        quadraticTo(337f, 23f, 311f, 23f); lineTo(49f, 23f); quadraticTo(23f, 23f, 23f, 49f); close()
+    }, kuas)
     drawRoundRect(kuas, Offset(23f, 23f), Size(314f, 442f), CornerRadius(26f, 26f), style = Stroke(10f))
     drawRoundRect(Color.White.a(0.75f), Offset(30f, 30f), Size(300f, 428f), CornerRadius(20f, 20f), style = Stroke(1.6f))
 }
@@ -319,7 +326,7 @@ private fun DrawScope.permen(x: Float, y: Float, sudut: Float, cermin: Float) = 
 }
 
 private fun DrawScope.bingkaiNatal(t: Float) {
-    tepi(w(0xFF0B1F3A), w(0xFFC8102E), w(0xFFF6D57A), w(0xFF146B45))
+    tepi(w(0xFF0B1F3A), w(0xFFC8102E), w(0xFFF6D57A), w(0xFF9B0E26))
 
     // tumpukan salju di bawah
     drawPath(jalur {
@@ -340,8 +347,9 @@ private fun DrawScope.bingkaiNatal(t: Float) {
         val x = 18f + i * 9f
         val jauh = abs(x - 180f) / 162f
         val y = 24f + (1f - jauh * jauh) * 20f
-        for (j in -2..2) putar(90f + j * 34f + (i % 3) * 7f, x, y - 4f) {
-            garis(if ((i + j) % 2 == 0) w(0xFF1F7A4D) else w(0xFF0E4D33), 0f, 0f, 22f + (i * 5) % 9, 0f, 4.5f)
+        for (j in -4..4) putar(90f + j * 19f + (i % 3) * 7f, x, y - 4f) {
+            val warna = when ((i + j + 8) % 3) { 0 -> w(0xFF2E8B57); 1 -> w(0xFF17603F); else -> w(0xFF0B3F2A) }
+            garis(warna, 0f, 0f, 19f + (i * 5 + j * j * 3) % 10, 0f, 2.2f)
         }
         if (i % 3 == 1) garis(w(0xFF5FBF82), x, y, x + 7f, y + 14f, 2f)
     }
@@ -422,8 +430,11 @@ private fun DrawScope.bingkaiLaut(t: Float) {
     // sinar matahari menembus air
     for (i in 0 until 4) {
         val x = 50f + i * 85f + sin(t * 0.6f + i) * 14f
-        drawPath(jalur { moveTo(x, 18f); lineTo(x + 22f, 18f); lineTo(x - 16f, 210f); lineTo(x - 62f, 210f); close() },
-            tegak(18f, 210f, w(0x55CFFBFF), w(0x00CFFBFF)))
+        for (j in 0 until 4) { // beberapa lapis tipis supaya tepinya lembut
+            val l = j * 5f
+            drawPath(jalur { moveTo(x + l, 18f); lineTo(x + 30f - l, 18f); lineTo(x - 14f - l, 230f); lineTo(x - 70f + l, 230f); close() },
+                tegak(18f, 230f, w(0x18CFFBFF), w(0x00CFFBFF)))
+        }
     }
 
     // rumput laut bergoyang
@@ -517,8 +528,8 @@ private fun DrawScope.bingkaiLavender(t: Float) {
     }
 
     for (i in 0 until 5) {
-        tangkaiLavender(36f + i * 13f, 474f, 92f + (i * 37) % 62, -20f + i * 8f, t, i)
-        tangkaiLavender(324f - i * 13f, 474f, 92f + (i * 29) % 66, 20f - i * 8f, t, i + 5)
+        tangkaiLavender(30f + i * 12f, 478f, 74f - i * 9f + (i * 37) % 18, -16f + i * 9f, t, i)
+        tangkaiLavender(330f - i * 12f, 478f, 74f - i * 9f + (i * 29) % 20, 16f - i * 9f, t, i + 5)
     }
     // pita pengikat
     for (x in listOf(58f, 302f)) {
@@ -592,6 +603,11 @@ private fun DrawScope.bingkaiSakura(t: Float) {
     bunga(32f, 406f, 23f, muda, tua, -10f); bunga(66f, 430f, 17f, putih, w(0xFFFF9DBE), 35f)
     bunga(110f, 432f, 13f, muda, tua, 5f); bunga(36f, 346f, 14f, putih, tua, 20f); bunga(48f, 378f, 9f, muda, tua)
     bunga(322f, 438f, 20f, muda, tua, 50f); bunga(292f, 456f, 13f, putih, tua); bunga(336f, 408f, 11f, putih, tua, 20f)
+    for ((x, y, d) in listOf(Triple(58f, 414f, -40f), Triple(96f, 428f, 25f), Triple(300f, 444f, 210f), Triple(330f, 424f, 250f), Triple(24f, 372f, -70f)))
+        daun(x, y, d, 24f, w(0xFFC8E6A8), w(0xFF6E9E5A))
+    bunga(90f, 452f, 19f, muda, tua, 15f); bunga(140f, 458f, 11f, putih, tua, 40f); bunga(26f, 446f, 15f, putih, tua, -25f)
+    bunga(262f, 460f, 16f, muda, tua, -5f); bunga(226f, 462f, 9f, putih, tua, 30f); bunga(338f, 456f, 14f, muda, tua)
+    bunga(310f, 414f, 10f, muda, tua, 60f); bunga(46f, 410f, 14f, muda, tua, 45f)
     for ((x, y) in listOf(300f to 66f, 232f to 58f, 90f to 414f, 22f to 366f)) bola(x, y, 5f, muda, tua, w(0xFFB83C6E))
 
     for (i in 0 until 14) { // kelopak gugur
@@ -612,12 +628,14 @@ private fun DrawScope.bingkaiMalam(t: Float) {
     tepi(w(0xFF0E0B3A), w(0xFF5B5BEA), w(0xFFFFD97A), w(0xFFB46BE8))
     drawRect(tegak(18f, 190f, w(0xAA16104D), w(0x0016104D)), Offset(18f, 18f), Size(324f, 172f))
 
-    // aurora tipis
-    for (i in 0 until 2) drawPath(jalur {
+    // aurora lembut: beberapa lapis tipis bertumpuk
+    for (i in 0 until 2) {
         val g = sin(t * 0.7f + i * 2f) * 12f
-        moveTo(18f, 74f + i * 16f); cubicTo(100f, 30f + g + i * 16f, 210f, 96f - g + i * 16f, 342f, 46f + i * 16f)
-    }, serong(18f, 0f, 342f, 0f, w(0x0059F0C8), if (i == 0) w(0x7759F0C8) else w(0x77B57BFF), w(0x0059F0C8)),
-        style = Stroke(15f, cap = StrokeCap.Round))
+        for ((tebal, pekat) in listOf(44f to 0x1C, 30f to 0x22, 18f to 0x28, 7f to 0x30)) drawPath(jalur {
+            moveTo(18f, 78f + i * 22f); cubicTo(100f, 34f + g + i * 22f, 210f, 100f - g + i * 22f, 342f, 50f + i * 22f)
+        }, serong(18f, 0f, 342f, 0f, w(0x0059F0C8), if (i == 0) w(0x59F0C8).copy(alpha = pekat / 255f) else w(0xB57BFF).copy(alpha = pekat / 255f), w(0x0059F0C8)),
+            style = Stroke(tebal, cap = StrokeCap.Round))
+    }
 
     // bulan sabit
     pendar(w(0xFFFFE9A3), 62f, 74f, 76f, 0.6f)
@@ -682,7 +700,7 @@ private fun DrawScope.gelasMatcha(x: Float, y: Float, t: Float) = putar(-4f, x, 
 }
 
 private fun DrawScope.dango(x: Float, y: Float, sudut: Float) = putar(sudut, x, y) {
-    garis(w(0xFFC99A5B), 0f, -50f, 0f, 46f, 5f)
+    garis(w(0xFFB07D42), 0f, -58f, 0f, 62f, 5f)
     bola(0f, -32f, 16f, w(0xFFFFE3EC), w(0xFFFF9DBA), w(0xFFD9537F))
     bola(0f, -2f, 16f, w(0xFFFFFFFF), w(0xFFFFF3DC), w(0xFFD9C08F))
     bola(0f, 28f, 16f, w(0xFFE3F5C2), w(0xFF9CC766), w(0xFF5D8A35))
@@ -718,9 +736,10 @@ private fun DrawScope.bingkaiMatcha(t: Float) {
         lineTo(342f, 470f); lineTo(18f, 470f); close()
     }, tegak(424f, 470f, w(0xFFD9EDB0), w(0xFF8FB861), w(0xFF567F3B)))
     gelasMatcha(304f, 434f, t)
-    dango(50f, 398f, -24f + goyang * 0.5f)
-    dango(84f, 414f, 16f - goyang * 0.5f)
-    aster(118f, 456f, 10f, w(0xFFFFE1E8)); aster(250f, 460f, 9f, w(0xFFFFF6C9))
+    lonjong(tegak(440f, 466f, w(0xFFFFFFFF), w(0xFFCFE0B4)), 76f, 452f, 108f, 24f) // piring
+    putar(0f, 48f, 414f, 0.8f) { dango(0f, 0f, -13f + goyang * 0.3f) }
+    putar(0f, 98f, 416f, 0.8f) { dango(0f, 0f, 13f - goyang * 0.3f) }
+    aster(150f, 460f, 9f, w(0xFFFFE1E8)); aster(250f, 460f, 9f, w(0xFFFFF6C9))
 
     for (i in 0 until 9) {
         val x = if (i % 2 == 0) 40f + (i * 13) % 44 else 282f + (i * 19) % 44
@@ -783,8 +802,8 @@ private fun DrawScope.bingkaiSenja(t: Float) {
     drawPath(jalur { moveTo(18f, 434f); quadraticTo(70f, 420f, 128f, 470f); lineTo(18f, 470f); close() }, w(0xFF2A1238))
     drawPath(jalur { moveTo(342f, 430f); quadraticTo(284f, 420f, 232f, 470f); lineTo(342f, 470f); close() }, w(0xFF2A1238))
 
-    palem(40f, 434f, 1.05f, 1f, t)
-    palem(322f, 432f, 0.92f, -1f, t + 1.5f)
+    palem(34f, 454f, 0.7f, 1f, t)
+    palem(328f, 452f, 0.62f, -1f, t + 1.5f)
 
     for (i in 0 until 10) { // butiran cahaya
         val x = if (i % 2 == 0) 34f + (i * 17) % 50 else 280f + (i * 29) % 52
@@ -892,8 +911,9 @@ private fun DrawScope.bingkaiHujan(t: Float) {
     // pelangi pastel
     val pelangi = listOf(w(0xFFFF7B8A), w(0xFFFFB36B), w(0xFFFFE57A), w(0xFF8EE6A0), w(0xFF7CC8FF), w(0xFFB79CFF))
     pelangi.forEachIndexed { i, c ->
-        val r = 130f - i * 8f
-        drawArc(c.a(0.75f), 270f, 90f, false, Offset(232f - r, 190f - r), Size(r * 2, r * 2), style = Stroke(8.4f))
+        val r = 100f - i * 7f
+        drawArc(tegak(50f, 168f, c.a(0.8f), c.a(0.6f), c.a(0f)), 270f, 90f, false,
+            Offset(244f - r, 168f - r), Size(r * 2, r * 2), style = Stroke(7.4f))
     }
 
     for (i in 0 until 40) { // rintik hujan acak di kedua sisi
@@ -986,7 +1006,8 @@ private fun DrawScope.bingkaiGalaksi(t: Float) {
     bulat(w(0x8857D68D), 43f, 88f + sin(t) * 4f, 6f); bulat(w(0x8857D68D), 55f, 99f + sin(t) * 4f, 4f)
 
     // permukaan planet di bawah
-    drawCircle(pusar(180f, 470f, 260f, w(0xFFFFB3C7), w(0xFF9B5DE5), w(0xFF2E1A6B)), 330f, Offset(180f, 764f))
+    pendar(w(0xFFB98CFF), 180f, 462f, 120f, 0.55f)
+    drawCircle(tegak(434f, 480f, w(0xFFE7B6FF), w(0xFF8B5CF6), w(0xFF3B1F86), w(0xFF1A0F45)), 330f, Offset(180f, 764f))
     drawCircle(w(0x99E9D5FF), 330f, Offset(180f, 764f), style = Stroke(3f))
     for ((x, y, r) in listOf(Triple(72f, 462f, 13f), Triple(146f, 448f, 8f), Triple(232f, 452f, 11f), Triple(296f, 466f, 9f))) {
         lonjong(w(0x66361A70), x, y, r * 2.4f, r)
