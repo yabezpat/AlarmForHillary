@@ -13,6 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -24,12 +31,14 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
+
 
 /* ===================== Misi ketik: kucing dan warna huruf ===================== */
 
@@ -181,67 +190,456 @@ val KALIMAT_MANIS: List<String>
     }
 
 /** Amplop bersegel. Saat [buka], segel pecah dan kertas kecil keluar. */
+/** Amplop bersegel sesuai tema aktif. Saat [buka], segel pecah dan kertas kecil keluar. */
 @Composable
-fun Amplop(buka: Boolean, kalimat: String) {
+fun Amplop(buka: Boolean, kalimat: String, tema: Int = temaAktif) {
+    val n = tema.coerceIn(0, PALET_AMPLOP.lastIndex)
+    val palet = PALET_AMPLOP[n]
     val p by animateFloatAsState(if (buka) 1f else 0f, tween(1400), label = "amplop")
     val naik = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f)
+    var ukuranKalimat by remember(kalimat) { mutableStateOf(11.5f) }
+
     Box(Modifier.size(240.dp, 260.dp)) {
-        Canvas(Modifier.fillMaxSize()) { amplopBelakang(p) }
+        Canvas(Modifier.fillMaxSize()) { amplopBelakang(p, n, palet) }
         if (naik > 0f) Column(
-            Modifier.offset(x = 24.dp, y = (108 - 100 * naik).dp).size(192.dp, 140.dp)
-                .background(Color(0xFFFFFDF6), RoundedCornerShape(8.dp)).padding(10.dp),
+            Modifier
+                .offset(x = 20.dp, y = (108 - 104 * naik).dp)
+                .size(200.dp, 140.dp)
+                .background(Color(0xFFFFFDF6), RoundedCornerShape(8.dp))
+                .padding(start = 7.dp, end = 7.dp, top = 6.dp, bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
         ) {
-            Text("NAIZ COCOKS", color = Color(0xFF2E9E5B), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-            Text(kalimat, color = Color(0xFF3A2418), fontSize = 13.sp, lineHeight = 17.sp, textAlign = TextAlign.Center, maxLines = 5)
-            Text("- Yabes", color = Color(0xFFC2185B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(
+                "NAIZ COCOKS",
+                color = Color(0xFF2E9E5B),
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 12.sp,
+                lineHeight = 14.sp,
+                maxLines = 1
+            )
+            Text(
+                kalimat,
+                modifier = Modifier.weight(1f, fill = false),
+                color = Color(0xFF3A2418),
+                fontSize = ukuranKalimat.sp,
+                lineHeight = (ukuranKalimat * 1.25f).sp,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { hasil ->
+                    if (hasil.didOverflowHeight && ukuranKalimat > 8f) {
+                        ukuranKalimat -= 0.5f
+                    }
+                }
+            )
+            Text(
+                "- Yabes",
+                color = palet.segel,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.5.sp,
+                lineHeight = 13.sp,
+                maxLines = 1
+            )
         }
-        Canvas(Modifier.fillMaxSize()) { amplopDepan(p) }
+        Canvas(Modifier.fillMaxSize()) { amplopDepan(p, n, palet) }
     }
 }
 
+private data class TemaAmplop(
+    val belakang: Color,
+    val tutup: Color,
+    val samping: Color,
+    val bawah: Color,
+    val garis: Color,
+    val segel: Color,
+    val cincin: Color,
+    val motif: Color,
+    val kilau: Color,
+    val ikonSegel: Color = Color.White
+)
+
+// Urutan persis sama dengan DAFTAR_TEMA di Menu_3.kt:
+// 0 Natal, 1 Biru, 2 Lavender, 3 Sakura, 4 Malam, 5 Matcha, 6 Senja, 7 Pink, 8 Hujan, 9 Galaksi
+private val PALET_AMPLOP = listOf(
+    TemaAmplop( // 0 Natal
+        belakang = Color(0xFFCE9A98), tutup = Color(0xFFDDB1AE),
+        samping = Color(0xFFF6E3DA), bawah = Color(0xFFECD1C8),
+        garis = Color(0xFF8E1B2C), segel = Color(0xFF8E1B2C),
+        cincin = Color(0xFFB87076), motif = Color(0xFF2E7D4F), kilau = Color(0xFF9AC9A8)
+    ),
+    TemaAmplop( // 1 Biru
+        belakang = Color(0xFF9EB9D9), tutup = Color(0xFFB2CCE8),
+        samping = Color(0xFFDAE7F5), bawah = Color(0xFFC8DAEE),
+        garis = Color(0xFF1D4E89), segel = Color(0xFF1D4E89),
+        cincin = Color(0xFF6C91BB), motif = Color(0xFF4FA3E3), kilau = Color(0xFF9CD4F7)
+    ),
+    TemaAmplop( // 2 Lavender
+        belakang = Color(0xFFB4A3D4), tutup = Color(0xFFC5B4E3),
+        samping = Color(0xFFE4DCF5), bawah = Color(0xFFD5C8EB),
+        garis = Color(0xFF5B3A8C), segel = Color(0xFF5B3A8C),
+        cincin = Color(0xFF9580BA), motif = Color(0xFF8E67C8), kilau = Color(0xFFD1C0F0)
+    ),
+    TemaAmplop( // 3 Sakura
+        belakang = Color(0xFFE0A4B8), tutup = Color(0xFFECB8C9),
+        samping = Color(0xFFFCE3EB), bawah = Color(0xFFF5CCD9),
+        garis = Color(0xFFC2547A), segel = Color(0xFFC2547A),
+        cincin = Color(0xFFD98FA8), motif = Color(0xFFF595B5), kilau = Color(0xFFFAC7D7)
+    ),
+    TemaAmplop( // 4 Malam
+        belakang = Color(0xFF524D47), tutup = Color(0xFF69635B),
+        samping = Color(0xFF34436D), bawah = Color(0xFF424A61),
+        garis = Color(0xFFF5C542), segel = Color(0xFFF5C542),
+        cincin = Color(0xFFD3B45A), motif = Color(0xFFF5C542), kilau = Color(0xFFFFE184),
+        ikonSegel = Color(0xFF101C3D)
+    ),
+    TemaAmplop( // 5 Matcha
+        belakang = Color(0xFFB8C0AA), tutup = Color(0xFFC5CCB6),
+        samping = Color(0xFFE8E7DA), bawah = Color(0xFFD9DBCA),
+        garis = Color(0xFF5F7A52), segel = Color(0xFF5F7A52),
+        cincin = Color(0xFF93A688), motif = Color(0xFF83A55C), kilau = Color(0xFFBBD19B)
+    ),
+    TemaAmplop( // 6 Senja
+        belakang = Color(0xFFE0B496), tutup = Color(0xFFEBC3A8),
+        samping = Color(0xFFFAE4D1), bawah = Color(0xFFF5D4B8),
+        garis = Color(0xFFC4562F), segel = Color(0xFFC4562F),
+        cincin = Color(0xFFD99076), motif = Color(0xFFF29C38), kilau = Color(0xFFFBC887)
+    ),
+    TemaAmplop( // 7 Pink
+        belakang = Color(0xFFDF9EB5), tutup = Color(0xFFECACC3),
+        samping = Color(0xFFFCE0EB), bawah = Color(0xFFF4C5D6),
+        garis = Color(0xFFC2185B), segel = Color(0xFFC2185B),
+        cincin = Color(0xFFD96E97), motif = Color(0xFFFF6F91), kilau = Color(0xFFFFA8BF)
+    ),
+    TemaAmplop( // 8 Hujan
+        belakang = Color(0xFFAABCCA), tutup = Color(0xFFBACAD7),
+        samping = Color(0xFFD7E1E9), bawah = Color(0xFFC7D4DF),
+        garis = Color(0xFF3F5F7A), segel = Color(0xFF3F5F7A),
+        cincin = Color(0xFF7D94A8), motif = Color(0xFF7EA7C8), kilau = Color(0xFFB8D6EC)
+    ),
+    TemaAmplop( // 9 Galaksi
+        belakang = Color(0xFF3B3175), tutup = Color(0xFF5043A1),
+        samping = Color(0xFF3E357A), bawah = Color(0xFF332A66),
+        garis = Color(0xFF6A5ACD), segel = Color(0xFF6A5ACD),
+        cincin = Color(0xFFA69BE6), motif = Color(0xFFB572F2), kilau = Color(0xFFD3AEFA)
+    )
+)
+
 /* Amplop digambar pada bidang 240 x 260, badan amplop dari y = 100 sampai 250. */
-private fun DrawScope.amplopBelakang(p: Float) {
-    val k = size.width / 240f
-    withTransform({ scale(k, k, Offset.Zero) }) {
-        drawRect(Color(0xFFD9A477), Offset(10f, 100f), Size(220f, 150f))
-        val ujung = puncakTutup(p)
-        if (ujung < 100f) tutup(ujung)
-    }
+private fun bentukBadan() = Path().apply {
+    addRoundRect(RoundRect(10f, 100f, 230f, 250f, CornerRadius(10f)))
 }
 
 private fun puncakTutup(p: Float) = 180f - 155f * (p / 0.5f).coerceIn(0f, 1f)
 
-private fun DrawScope.tutup(ujung: Float) {
-    val bentuk = Path().apply { moveTo(10f, 100f); lineTo(120f, ujung); lineTo(230f, 100f); close() }
-    drawPath(bentuk, Color(0xFFE9B68C))
-    drawPath(bentuk, Color(0xFFC98B52), style = Stroke(2f))
+private fun DrawScope.amplopBelakang(p: Float, tema: Int, palet: TemaAmplop) {
+    val k = size.width / 240f
+    val naik = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f)
+    val alfaKilau = 1f - 0.5f * naik
+    withTransform({ scale(k, k, Offset.Zero) }) {
+        // 5 bintang kilau di atas amplop
+        val kilau = palet.kilau.copy(alpha = alfaKilau)
+        bintangKilau(24f, 44f, 10f, kilau)
+        bintangKilau(54f, 76f, 6f, kilau)
+        bintangKilau(120f, 42f, 8.5f, kilau)
+        bintangKilau(188f, 26f, 6f, kilau)
+        bintangKilau(216f, 62f, 12f, kilau)
+
+        drawPath(bentukBadan(), palet.belakang)
+
+        // Tutup saat sudah terbuka ke atas (di belakang kertas)
+        val ujung = puncakTutup(p)
+        if (ujung < 100f) tutup(ujung, tema, palet, terbuka = true)
+    }
 }
 
-private fun DrawScope.amplopDepan(p: Float) {
-    val k = size.width / 240f
-    withTransform({ scale(k, k, Offset.Zero) }) {
-        val saku = Path().apply {
-            moveTo(10f, 100f); lineTo(120f, 182f); lineTo(230f, 100f); lineTo(230f, 250f); lineTo(10f, 250f); close()
-        }
-        drawPath(saku, Color(0xFFF3C9A2))
-        drawPath(saku, Color(0xFFC98B52), style = Stroke(2f))
-        val ujung = puncakTutup(p)
-        if (ujung >= 100f) tutup(ujung)
+private fun DrawScope.tutup(ujung: Float, tema: Int, palet: TemaAmplop, terbuka: Boolean) {
+    val bidangTutup = Path().apply {
+        moveTo(10f, 100f)
+        lineTo(120f, ujung)
+        lineTo(230f, 100f)
+        close()
+    }
+    drawPath(bidangTutup, if (terbuka) palet.belakang else palet.tutup)
 
-        // segel lilin terbelah dua lalu jatuh
-        val pecah = (p / 0.45f).coerceIn(0f, 1f)
-        val alfa = 1f - ((p - 0.45f) / 0.35f).coerceIn(0f, 1f)
-        if (alfa > 0f) for (sisi in listOf(-1f, 1f)) withTransform({
-            translate(120f + sisi * 30f * pecah, 180f + 45f * pecah * pecah)
-            rotate(sisi * 35f * pecah, Offset.Zero)
-        }) {
-            drawArc(Color(0xFFB3202F).copy(alpha = alfa), if (sisi < 0) 90f else 270f, 180f, true,
-                Offset(-24f, -24f), Size(48f, 48f))
-            drawPath(Path().apply {
-                moveTo(0f, 11f); cubicTo(sisi * 17f, 0f, sisi * 9f, -13f, 0f, -4f); close()
-            }, Color(0xFFFFD9DF).copy(alpha = alfa))
+    // 2 motif kecil di sisi kiri & kanan tutup saat masih menutup
+    if (!terbuka) {
+        val skalaY = ((ujung - 100f) / 80f).coerceIn(0f, 1f)
+        if (skalaY > 0.15f) {
+            val yMotif = 100f + 20f * skalaY
+            for (xMotif in listOf(74f, 166f)) withTransform({
+                translate(xMotif, yMotif)
+                scale(1f, skalaY, Offset.Zero)
+            }) {
+                gambarMotif(tema, 7.5f, palet, sisiKiri = xMotif < 120f)
+            }
         }
     }
+
+    // Garis V tebal di dua sisi diagonal tutup
+    val garisV = Path().apply {
+        moveTo(10f, 100f)
+        lineTo(120f, ujung)
+        lineTo(230f, 100f)
+    }
+    drawPath(garisV, palet.garis, style = Stroke(3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.amplopDepan(p: Float, tema: Int, palet: TemaAmplop) {
+    val k = size.width / 240f
+    withTransform({ scale(k, k, Offset.Zero) }) {
+        val badan = bentukBadan()
+        clipPath(badan) {
+            // Lipatan kiri & kanan (warna paling terang)
+            val saku = Path().apply {
+                moveTo(10f, 100f)
+                lineTo(120f, 182f)
+                lineTo(230f, 100f)
+                lineTo(230f, 250f)
+                lineTo(10f, 250f)
+                close()
+            }
+            drawPath(saku, palet.samping)
+
+            // Lipatan segitiga bawah (sedikit lebih gelap agar efek lipatan jelas)
+            val bawah = Path().apply {
+                moveTo(10f, 250f)
+                lineTo(120f, 174f)
+                lineTo(230f, 250f)
+                close()
+            }
+            drawPath(bawah, palet.bawah)
+
+            // 4 motif simetris: 2 kecil di tengah samping, 2 besar di sudut bawah
+            val posisiMotif = listOf(
+                Triple(33f, 182f, 7f),
+                Triple(207f, 182f, 7f),
+                Triple(40f, 224f, 13f),
+                Triple(200f, 224f, 13f)
+            )
+            for ((mx, my, ms) in posisiMotif) withTransform({ translate(mx, my) }) {
+                gambarMotif(tema, ms, palet, sisiKiri = mx < 120f)
+            }
+
+            val ujung = puncakTutup(p)
+            if (ujung >= 100f) tutup(ujung, tema, palet, terbuka = false)
+        }
+
+        // Segel lilin dua lapis + ikon tema; terbelah dua lalu jatuh saat dibuka
+        val pecah = (p / 0.45f).coerceIn(0f, 1f)
+        val alfa = 1f - ((p - 0.45f) / 0.35f).coerceIn(0f, 1f)
+        if (alfa > 0f) {
+            if (pecah <= 0.001f) {
+                // Saat tertutup penuh, gambar utuh tanpa clipRect agar tidak ada garis sambungan
+                withTransform({ translate(120f, 180f) }) {
+                    drawCircle(palet.cincin.copy(alpha = alfa), 28f, Offset.Zero)
+                    drawCircle(palet.segel.copy(alpha = alfa), 23f, Offset.Zero)
+                    gambarIkonSegel(tema, 13.5f, palet, alfa)
+                }
+            } else for (sisi in listOf(-1f, 1f)) withTransform({
+                translate(120f + sisi * 30f * pecah, 180f + 45f * pecah * pecah)
+                rotate(sisi * 35f * pecah, Offset.Zero)
+            }) {
+                clipRect(
+                    left = if (sisi < 0) -36f else 0f,
+                    top = -36f,
+                    right = if (sisi < 0) 0f else 36f,
+                    bottom = 36f
+                ) {
+                    drawCircle(palet.cincin.copy(alpha = alfa), 28f, Offset.Zero)
+                    drawCircle(palet.segel.copy(alpha = alfa), 23f, Offset.Zero)
+                    gambarIkonSegel(tema, 13.5f, palet, alfa)
+                }
+            }
+        }
+    }
+}
+
+/* ---------- Bintang kilau & 10 ikon tema ---------- */
+
+private fun DrawScope.bintangKilau(x: Float, y: Float, r: Float, warna: Color) {
+    val d = r * 0.24f
+    val jalur = Path().apply {
+        moveTo(x, y - r)
+        quadraticTo(x + d, y - d, x + r, y)
+        quadraticTo(x + d, y + d, x, y + r)
+        quadraticTo(x - d, y + d, x - r, y)
+        quadraticTo(x - d, y - d, x, y - r)
+        close()
+    }
+    drawPath(jalur, warna)
+}
+
+private fun DrawScope.gambarMotif(tema: Int, s: Float, palet: TemaAmplop, sisiKiri: Boolean) {
+    when (tema) {
+        0 -> ikonPohon(s, palet.motif, Color(0xFF6B4423), Color(0xFFF5C542))
+        1 -> ikonIkan(s, palet.motif, Color.White, menghadapKanan = !sisiKiri)
+        2 -> ikonKupu(s, palet.motif, palet.segel, denganAntena = true)
+        3 -> ikonBunga(s, palet.motif, Color(0xFFF5C542))
+        4 -> ikonBulan(s, palet.motif)
+        5 -> ikonDaun(s, palet.motif, palet.samping)
+        6 -> ikonMatahari(s, palet.motif)
+        7 -> ikonHati(s, palet.motif)
+        8 -> ikonPayung(s, palet.motif)
+        else -> ikonPlanet(s, palet.motif, Color(0xFFF5C542))
+    }
+}
+
+private fun DrawScope.gambarIkonSegel(tema: Int, s: Float, palet: TemaAmplop, alfa: Float) {
+    val utama = palet.ikonSegel.copy(alpha = alfa)
+    val kuning = Color(0xFFF5C542).copy(alpha = alfa)
+    val dalamSegel = palet.segel.copy(alpha = alfa)
+    when (tema) {
+        0 -> ikonPohon(s, utama, utama, kuning)
+        1 -> ikonIkan(s, utama, dalamSegel, menghadapKanan = false)
+        2 -> ikonKupu(s, utama, dalamSegel, denganAntena = false)
+        3 -> ikonBunga(s, utama, kuning)
+        4 -> withTransform({ translate(0.12f * s, 0f) }) { ikonBulan(s, utama) }
+        5 -> ikonDaun(s, utama, dalamSegel)
+        6 -> ikonMatahari(s, utama)
+        7 -> ikonHati(s, utama)
+        8 -> ikonPayung(s, utama)
+        else -> ikonPlanet(s, utama, kuning)
+    }
+}
+
+private fun DrawScope.ikonPohon(s: Float, warnaDaun: Color, warnaBatang: Color, warnaBintang: Color) {
+    drawRect(warnaBatang, Offset(-0.18f * s, 0.58f * s), Size(0.36f * s, 0.36f * s))
+    val susun = listOf(
+        Triple(-0.82f, -0.18f, 0.44f),
+        Triple(-0.42f, 0.22f, 0.62f),
+        Triple(-0.02f, 0.62f, 0.80f)
+    )
+    for ((atas, bawah, lebar) in susun) {
+        drawPath(Path().apply {
+            moveTo(0f, atas * s)
+            lineTo(-lebar * s, bawah * s)
+            lineTo(lebar * s, bawah * s)
+            close()
+        }, warnaDaun)
+    }
+    drawCircle(warnaBintang, 0.15f * s, Offset(0f, -0.88f * s))
+}
+
+private fun DrawScope.ikonIkan(s: Float, warna: Color, warnaMata: Color, menghadapKanan: Boolean) {
+    withTransform({ if (menghadapKanan) scale(-1f, 1f, Offset.Zero) }) {
+        drawPath(Path().apply {
+            moveTo(0.26f * s, 0f)
+            lineTo(0.88f * s, -0.38f * s)
+            lineTo(0.88f * s, 0.38f * s)
+            close()
+        }, warna)
+        drawOval(warna, Offset(-0.78f * s, -0.40f * s), Size(1.20f * s, 0.80f * s))
+        drawCircle(warnaMata, 0.105f * s, Offset(-0.44f * s, -0.08f * s))
+    }
+}
+
+private fun DrawScope.ikonKupu(s: Float, warnaSayap: Color, warnaBadan: Color, denganAntena: Boolean) {
+    for (sisi in listOf(-1f, 1f)) {
+        withTransform({
+            translate(sisi * 0.40f * s, -0.20f * s)
+            rotate(sisi * -15f, Offset.Zero)
+        }) {
+            drawOval(warnaSayap, Offset(-0.33f * s, -0.44f * s), Size(0.66f * s, 0.88f * s))
+        }
+        withTransform({
+            translate(sisi * 0.34f * s, 0.36f * s)
+            rotate(sisi * 18f, Offset.Zero)
+        }) {
+            drawOval(warnaSayap, Offset(-0.26f * s, -0.32f * s), Size(0.52f * s, 0.64f * s))
+        }
+        if (denganAntena) {
+            drawLine(
+                warnaBadan,
+                Offset(0f, -0.46f * s),
+                Offset(sisi * 0.22f * s, -0.78f * s),
+                0.07f * s,
+                StrokeCap.Round
+            )
+        }
+    }
+    drawLine(warnaBadan, Offset(0f, -0.48f * s), Offset(0f, 0.56f * s), 0.15f * s, StrokeCap.Round)
+}
+
+private fun DrawScope.ikonBunga(s: Float, warnaKelopak: Color, warnaTengah: Color) {
+    for (i in 0 until 5) {
+        val rad = (-90f + i * 72f) * 0.017453292f
+        drawCircle(warnaKelopak, 0.40f * s, Offset(cos(rad) * 0.42f * s, sin(rad) * 0.42f * s))
+    }
+    drawCircle(warnaTengah, 0.24f * s, Offset.Zero)
+}
+
+private fun DrawScope.ikonBulan(s: Float, warna: Color) {
+    val jalur = Path().apply {
+        arcTo(Rect(-s, -s, s, s), -60f, -240f, true)
+        arcTo(Rect(-0.4943f * s, -0.8743f * s, 1.2543f * s, 0.8743f * s), 82.11f, 195.78f, false)
+        close()
+    }
+    drawPath(jalur, warna)
+}
+
+private fun DrawScope.ikonDaun(s: Float, warnaDaun: Color, warnaTulang: Color) {
+    val jalur = Path().apply {
+        moveTo(0f, 0.72f * s)
+        lineTo(-0.78f * s, 0.08f * s)
+        lineTo(-0.62f * s, -0.54f * s)
+        lineTo(-0.16f * s, -0.28f * s)
+        lineTo(0f, -0.12f * s)
+        lineTo(0.16f * s, -0.28f * s)
+        lineTo(0.62f * s, -0.54f * s)
+        lineTo(0.78f * s, 0.08f * s)
+        close()
+    }
+    drawPath(jalur, warnaDaun)
+    drawLine(warnaTulang, Offset(0f, 0.74f * s), Offset(0f, -0.14f * s), 0.11f * s, StrokeCap.Round)
+    drawLine(warnaTulang, Offset(0f, 0.36f * s), Offset(-0.42f * s, -0.20f * s), 0.09f * s, StrokeCap.Round)
+    drawLine(warnaTulang, Offset(0f, 0.36f * s), Offset(0.42f * s, -0.20f * s), 0.09f * s, StrokeCap.Round)
+}
+
+private fun DrawScope.ikonMatahari(s: Float, warna: Color) {
+    drawCircle(warna, 0.46f * s, Offset.Zero)
+    for (i in 0 until 8) {
+        val rad = i * 45f * 0.017453292f
+        val c = cos(rad)
+        val n = sin(rad)
+        drawLine(
+            warna,
+            Offset(c * 0.66f * s, n * 0.66f * s),
+            Offset(c * 0.94f * s, n * 0.94f * s),
+            0.15f * s,
+            StrokeCap.Round
+        )
+    }
+}
+
+private fun DrawScope.ikonHati(s: Float, warna: Color) {
+    val jalur = Path().apply {
+        moveTo(0f, 0.78f * s)
+        cubicTo(-1.08f * s, 0.14f * s, -0.96f * s, -0.78f * s, -0.36f * s, -0.78f * s)
+        cubicTo(-0.08f * s, -0.78f * s, 0f, -0.52f * s, 0f, -0.36f * s)
+        cubicTo(0f, -0.52f * s, 0.08f * s, -0.78f * s, 0.36f * s, -0.78f * s)
+        cubicTo(0.96f * s, -0.78f * s, 1.08f * s, 0.14f * s, 0f, 0.78f * s)
+        close()
+    }
+    drawPath(jalur, warna)
+}
+
+private fun DrawScope.ikonPayung(s: Float, warna: Color) {
+    drawArc(warna, 180f, 180f, true, Offset(-0.88f * s, -0.76f * s), Size(1.76f * s, 1.50f * s))
+    drawLine(warna, Offset(0f, -0.76f * s), Offset(0f, -0.92f * s), 0.11f * s, StrokeCap.Round)
+    drawLine(warna, Offset(0f, -0.02f * s), Offset(0f, 0.62f * s), 0.11f * s, StrokeCap.Round)
+    drawArc(
+        warna, 0f, 180f, false,
+        Offset(0f, 0.42f * s), Size(0.38f * s, 0.38f * s),
+        style = Stroke(0.11f * s, cap = StrokeCap.Round)
+    )
+}
+
+private fun DrawScope.ikonPlanet(s: Float, warnaPlanet: Color, warnaCincin: Color) {
+    val kiri = Offset(-1.04f * s, -0.24f * s)
+    val ukuran = Size(2.08f * s, 0.48f * s)
+    val gaya = Stroke(0.14f * s, cap = StrokeCap.Round)
+    // Bagian belakang cincin, lalu bola planet, lalu bagian depan cincin
+    drawArc(warnaCincin, 180f, 180f, false, kiri, ukuran, style = gaya)
+    drawCircle(warnaPlanet, 0.52f * s, Offset.Zero)
+    drawArc(warnaCincin, 0f, 180f, false, kiri, ukuran, style = gaya)
 }
