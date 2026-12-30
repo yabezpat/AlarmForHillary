@@ -48,7 +48,7 @@ const val RASIO_BINGKAI = 324f / 452f
 /** Efek wajah, urutannya sama dengan bingkai tema tapi bisa dipilih terpisah. */
 val NAMA_FILTER = listOf(
     "Reindeer", "Snorkel", "Crown", "Bunny", "Nightcap",
-    "Frog", "Sun Hat", "Headband", "Raincoat", "Helmet"
+    "Barista", "Sun Hat", "Headband", "Raincoat", "Helmet"
 )
 
 @Composable
@@ -1028,7 +1028,7 @@ private fun DrawScope.diWajah(efek: Int, muka: Wajah, t: Float, k: Float, lebar:
             2 -> mahkota(t)
             3 -> kelinci(t)
             4 -> topiTidur(t)
-            5 -> katak(t)
+            5 -> barista(t)
             6 -> pantai(t)
             7 -> bandoHati(t)
             8 -> jasHujan(t)
@@ -1144,33 +1144,62 @@ private fun DrawScope.topiTidur(t: Float) {
     kilau(250f, 194f, 7f, w(0xFFFFF4BF), kelip(t, 1)); kilau(110f, 196f, 6f, w(0xFFFFF4BF), kelip(t, 3))
 }
 
-private fun DrawScope.katak(t: Float) {
-    val y = 92f - abs(sin(t * 2.4f)) * 7f
-    val atas = w(0xFFCDEB8F)
-    val dasar = w(0xFF83B94F)
-    val bawah = w(0xFF4C7F31)
-    daun(180f, y + 26f, 165f, 60f, w(0xFFA8D878), w(0xFF3E7A40))
-    daun(180f, y + 26f, 15f, 60f, w(0xFFA8D878), w(0xFF3E7A40))
-    lonjong(pusar(164f, y - 12f, 66f, atas, dasar, bawah), 180f, y, 90f, 56f)
-    lonjong(w(0x99F4FFD2), 180f, y + 12f, 48f, 24f)
+private fun DrawScope.barista(t: Float) {
+    val atas = w(0xFFCFE3A4)
+    val dasar = w(0xFF8FAE5C)
+    val bawah = w(0xFF52703A)
+    // baret matcha agak miring
+    lonjong(pusar(150f, 72f, 100f, atas, dasar, bawah), 170f, 92f, 172f, 66f)
+    lonjong(bawah, 180f, 116f, 132f, 22f)
+    lengkung(bawah, 8f) { moveTo(166f, 62f); quadraticTo(168f, 50f, 178f, 47f) }
+    // pin katak kecil di baret
+    bola(222f, 96f, 13f, w(0xFFE4F7B8), w(0xFF83B94F), w(0xFF4C7F31))
     for (sisi in listOf(-1f, 1f)) {
-        bola(180f + sisi * 26f, y - 24f, 19f, atas, dasar, bawah)
-        bulat(Color.White, 180f + sisi * 26f, y - 25f, 12f)
-        bola(180f + sisi * 26f, y - 24f, 7f, w(0xFF4A5A38), w(0xFF17230F), w(0xFF0A1006))
-        lonjong(w(0xAAFF8FA8), 180f + sisi * 30f, y + 3f, 14f, 9f)
-        lonjong(bawah, 180f + sisi * 30f, y + 26f, 26f, 11f)
+        bulat(Color.White, 222f + sisi * 7f, 86f, 5f)
+        bulat(w(0xFF17230F), 222f + sisi * 7f, 86f, 2.5f)
     }
-    lengkung(w(0xFF1D2A14), 3f) { moveTo(168f, y + 1f); quadraticTo(180f, y + 12f, 192f, y + 1f) }
-    aster(214f, y - 36f, 11f, w(0xFFFFE1E8))
+    lengkung(w(0xFF1D2A14), 1.5f) { moveTo(217f, 98f); quadraticTo(222f, 103f, 227f, 98f) }
     rona(w(0xFFFF8FA8))
-    // sisa busa susu di atas bibir
-    val busa = w(0xF2FBFFF0)
-    lengkung(busa, 6f) { moveTo(157f, 243f); quadraticTo(168f, 234f, 180f, 238f); quadraticTo(192f, 234f, 203f, 243f) }
-    for ((x, y, r) in listOf(
-        Triple(157f, 243f, 4f), Triple(166f, 238f, 5f), Triple(174f, 237f, 4f),
-        Triple(187f, 237f, 4.5f), Triple(196f, 239f, 5f), Triple(203f, 244f, 3.5f)
-    )) bola(x, y, r, w(0xFFFFFFFF), w(0xFFF4FBE4), w(0xFFCBE3A0))
-    bola(205f, 253f, 2.5f, w(0xFFFFFFFF), w(0xFFF4FBE4), w(0xFFCBE3A0)) // setetes di sudut
+    // sisa busa matcha latte: satu lapisan tipis, tepinya tidak rata
+    drawPath(jalur {
+        moveTo(160f, 244f)
+        cubicTo(163f, 238f, 170f, 236f, 175f, 238f)
+        quadraticTo(180f, 241f, 185f, 238f)
+        cubicTo(191f, 236f, 198f, 239f, 201f, 244f)
+        quadraticTo(196f, 246f, 192f, 243f)
+        quadraticTo(187f, 246f, 180f, 244f)
+        quadraticTo(174f, 247f, 169f, 243f)
+        quadraticTo(165f, 246f, 160f, 244f)
+        close()
+    }, w(0xB8EEF6D8))
+    // gelas matcha latte dengan latte art hati
+    val x = 296f
+    val y = 306f
+    lengkung(w(0xFFF4F1E4), 9f) { moveTo(x + 30f, y + 8f); cubicTo(x + 56f, y + 8f, x + 52f, y + 42f, x + 24f, y + 40f) }
+    drawPath(jalur {
+        moveTo(x - 34f, y); lineTo(x + 34f, y)
+        cubicTo(x + 32f, y + 64f, x - 32f, y + 64f, x - 34f, y)
+        close()
+    }, w(0xFFF8F6EC))
+    lonjong(w(0xFFF8F6EC), x, y, 68f, 22f)
+    lonjong(dasar, x, y, 58f, 16f)
+    drawPath(jalur {
+        moveTo(x, y + 6f)
+        cubicTo(x - 20f, y - 3f, x - 7f, y - 9f, x, y - 2f)
+        cubicTo(x + 7f, y - 9f, x + 20f, y - 3f, x, y + 6f)
+        close()
+    }, w(0xFFF4F8E2))
+    // uap bergoyang
+    for (i in -1..1) {
+        val u = sin(t * 2f + i) * 5f
+        lengkung(w(0x99FFFFFF), 3f) {
+            moveTo(x + i * 16f, y - 16f)
+            cubicTo(x + i * 16f + u, y - 30f, x + i * 16f - u, y - 40f, x + i * 16f + u, y - 54f)
+        }
+    }
+    // daun teh melayang
+    daun(70f, 140f + sin(t * 1.6f) * 8f, 30f, 34f, atas, bawah)
+    daun(300f, 168f + sin(t * 1.9f) * 8f, 150f, 30f, atas, bawah)
 }
 
 private fun DrawScope.pantai(t: Float) {
