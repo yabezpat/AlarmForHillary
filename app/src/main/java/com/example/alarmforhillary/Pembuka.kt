@@ -49,7 +49,7 @@ fun Pembuka(onSelesai: () -> Unit) {
         withFrameMillis { } // tunggu layar pertama siap
         val mulai = withFrameMillis { it }
         suara?.start()
-        while (t < 9.5f && !AlarmState.ringing.value) {
+        while (t < 11.5f && !AlarmState.ringing.value) {
             t = (withFrameMillis { it } - mulai) / 1000f
         }
         selesai()
@@ -85,13 +85,13 @@ fun Pembuka(onSelesai: () -> Unit) {
         val diLantai = Offset(w * 0.53f, lantai - ukuranJam)
         val posJam = dibawa + (diLantai - dibawa) * taruh
         val pencet = maju(t, 6.4f, 6.7f)
-        val bunyi = t > 6.7f && t < 8.6f
+        val bunyi = t > 6.7f && t < 8.4f
 
         kucing(maju(t, 5.6f, 6.3f), pencet, w, lantai, diLantai, ukuranJam)
         if (t > 3f) jamWeker(posJam, ukuranJam, if (bunyi) sin(t * 55f) * 12f else 0f, bunyi)
 
         /* ----- Made by Yabes ----- */
-        val akhir = maju(t, 7.4f, 8.2f)
+        val akhir = maju(t, 8.45f, 8.9f)
         val buatan = ukur.measure(
             "Made by Yabes",
             TextStyle(fontSize = (w * 0.05f).toSp(), fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold)
