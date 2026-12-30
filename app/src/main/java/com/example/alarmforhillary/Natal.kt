@@ -205,13 +205,15 @@ Happy New Year my Queen🎆
 
 What a long journey last year. I still don't get how we managed to find each other when the chances were so small. We'd never even had a conversation, and we only caught glimpses of each other, very rarely. For you, it was the color of my phone that made you notice me. For me, it was that glimpse of you when you came to watch my vocal group perform. Because of your courage to take that first step, we had a reason to get to know each other, and we've come this close.
 
-I'll never stop saying "THANK YOU". Last year was one of my best years, and you're the reason. You're not just someone I like, you've become the best bestfriend ever. I'm proud to have someone who always supports me, reminds me about the good and the bad, and listens to my stories. I'm so happy I know you, and even happier if you're happy knowing me too. I hope how we feel about each other stays the same.
+And for all of that, I'll never stop saying "THANK YOU". Last year was one of my best years, and you're the reason. You're not just someone I like, you've become the the best friend I could ever ask for. I'm proud to have someone who always supports me, reminds me about the good and the bad, and listens to my stories. I'm so happy I know you, and even happier if you're happy knowing me too. I hope how we feel about each other stays the same.
 
 I'm sorry for all my mistakes, including when my teasing, my nonstop talking, and my random unimportant stories bothered you. I want to do better. I'm also sorry I can't give you something better yet. Sometimes I feel like I'm too simple, and this app is the only gift I can give you. But I made it with all my heart.
 
-I'm sorry too if you're confused because we're still not official. I'm not holding back because I have doubts about you. There are just some things out of our control. I hope everything works out this year and I get the right moment.
+I'm sorry too if you're confused because we're still not official. I'm not holding back because I have doubts about you. Like I told you before, I want to take this slow because I don't want to rush and break something this precious. I hope everything works out this year and I get the right moment.
 
-I hope this year you'll be healthy, happy, even better than before, and reach all your goals, especially your biggest dream: getting into Uner. If that's what you really want, go get it. When it gets hard, take a rest, then keep going. Whatever the result, I'll still be proud of you. Uner is waiting for you, and so am I.
+Honestly, lately I've been feeling a bit insecure about it. Sometimes I wonder if I'm enough, or if you still see me the way you did when you first noticed me. You don't have to fix that. I just want to be honest with you. But enough about my worries, because this new year, I want to wish good things for you too.
+
+I hope this year you'll be healthy, happy, and grow even more than before, and reach all your goals, especially your biggest dream, getting into Uner. If that's what you really want, go get it. When it gets hard, take a rest, then keep going. Whatever the result, I'll still be proud of you. Uner is waiting for you, and so am I.
 
 If something's bothering you, just tell me. Yabes is here, and I'll keep supporting you, listening to you, and trying to help. Thank you for being my favorite person.
 

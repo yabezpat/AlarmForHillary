@@ -1,5 +1,6 @@
 package com.example.alarmforhillary
 
+import androidx.compose.foundation.clickable
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetection
@@ -472,6 +473,7 @@ fun VoiceStage(onDone: () -> Unit) {
     val ctx = LocalContext.current
     var status by remember { mutableStateOf("Tekan tombolnya, terus ngomong: \"$ucapan\"") }
     var listening by remember { mutableStateOf(false) }
+    var keras by remember { mutableStateOf(0f) } // 0..1, ikut volume suara
     val recognizer = remember { SpeechRecognizer.createSpeechRecognizer(ctx) }
     DisposableEffect(Unit) { onDispose { recognizer.destroy() } }
 
@@ -479,56 +481,89 @@ fun VoiceStage(onDone: () -> Unit) {
     Text("\"$ucapan\"", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
 
     PermissionGate(android.Manifest.permission.RECORD_AUDIO) {
-        Button(
-            enabled = !listening,
-            onClick = {
-                if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
-                    status = "Layanan pengenalan suara tidak tersedia di HP ini."
-                    return@Button
-                }
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
-                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-                }
-                recognizer.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) { status = "Mendengarkan... yokk teriak!\nSuaranya kerasin Queenn" }
-                    override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {}
-                    override fun onBufferReceived(buffer: ByteArray?) {}
-                    override fun onEndOfSpeech() {}
-                    override fun onPartialResults(partialResults: Bundle?) {}
-                    override fun onEvent(eventType: Int, params: Bundle?) {}
-                    override fun onError(error: Int) {
-                        listening = false
-                        status = when (error) {
-                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                                "Suaranya nda kedengaran, lebih keras lagii! (kode $error)"
-                            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                                "Internetnya belum nyala beb. (kode $error)"
-                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                                "Izin micnya belum dikasih beb. (kode $error)"
-                            else -> "Suaranya asing, coba lagi beb. (kode $error)"
-                        }
-                    }
-                    override fun onResults(results: Bundle?) {
-                        listening = false
-                        val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-                        if (list.any { matchesVoice(it, ucapan) }) {
-                            status = "MANGTAFF!"
-                            onDone()
-                        } else {
-                            status = "Terdengar: \"${list.firstOrNull() ?: "-"}\". Coba lagi, lebih semangattt!"
-                        }
-                    }
-                })
-                listening = true
-                recognizer.startListening(intent)
+        TombolMic(listening, keras) {
+            if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
+                status = "Layanan pengenalan suara tidak tersedia di HP ini."
+                return@TombolMic
             }
-        ) { Text(if (listening) "MENDENGARKAN..." else "MULAI BICARA") }
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            }
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { status = "Mendengarkan... yokk teriak!\nSuaranya kerasin Queenn" }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) { keras = (rmsdB / 10f).coerceIn(0f, 1f) }
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+                override fun onError(error: Int) {
+                    listening = false
+                    status = when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                            "Suaranya nda kedengaran, lebih keras lagii! (kode $error)"
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                            "Internetnya belum nyala beb. (kode $error)"
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                            "Izin micnya belum dikasih beb. (kode $error)"
+                        else -> "Suaranya asing, coba lagi beb. (kode $error)"
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    listening = false
+                    val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    if (list.any { matchesVoice(it, ucapan) }) {
+                        status = "MANGTAFF!"
+                        onDone()
+                    } else {
+                        status = "Terdengar: \"${list.firstOrNull() ?: "-"}\". Coba lagi, lebih semangattt!"
+                    }
+                }
+            })
+            listening = true
+            recognizer.startListening(intent)
+        }
+        Text(if (listening) "MENDENGARKAN..." else "Ketuk mic untuk bicara", fontWeight = FontWeight.Bold)
     }
     Text(status, textAlign = TextAlign.Center)
     Cadangan(onDone)
+}
+
+/** Tombol mic bulat. Saat mendengarkan, lingkarannya berdenyut dan membesar ikut suara. */
+@Composable
+private fun TombolMic(mendengar: Boolean, keras: Float, onKlik: () -> Unit) {
+    val warna = MaterialTheme.colorScheme.primary
+    val isi = MaterialTheme.colorScheme.onPrimary
+    var waktu by remember { mutableStateOf(0L) }
+    LaunchedEffect(mendengar) {
+        waktu = 0L
+        val mulai = androidx.compose.runtime.withFrameMillis { it }
+        while (mendengar) waktu = androidx.compose.runtime.withFrameMillis { it - mulai }
+    }
+    val volume by androidx.compose.animation.core.animateFloatAsState(if (mendengar) keras else 0f, label = "volume")
+    androidx.compose.foundation.Canvas(
+        Modifier.size(180.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .clickable(enabled = !mendengar, onClickLabel = "Mulai bicara", onClick = onKlik)
+    ) {
+        val u = size.width / 100f
+        if (mendengar) for (i in 0..1) { // gelombang menyebar
+            val p = (waktu / 1400f + i * 0.5f) % 1f
+            drawCircle(warna.copy(alpha = 0.35f * (1f - p)), (30f + 20f * p) * u)
+        }
+        drawCircle(warna.copy(alpha = 0.25f), (34f + 14f * volume) * u)
+        drawCircle(warna, 30f * u)
+        // gambar mic
+        val garis = androidx.compose.ui.graphics.drawscope.Stroke(3f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        fun titik(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * u, y * u)
+        drawRoundRect(isi, titik(43f, 33f), androidx.compose.ui.geometry.Size(14f * u, 24f * u),
+            androidx.compose.ui.geometry.CornerRadius(7f * u))
+        drawArc(isi, 0f, 180f, false, titik(37f, 39f),
+            androidx.compose.ui.geometry.Size(26f * u, 24f * u), style = garis)
+        drawLine(isi, titik(50f, 63f), titik(50f, 69f), 3f * u, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(isi, titik(43f, 69f), titik(57f, 69f), 3f * u, androidx.compose.ui.graphics.StrokeCap.Round)
+    }
 }
 
 /* ===================== Bantuan ===================== */
