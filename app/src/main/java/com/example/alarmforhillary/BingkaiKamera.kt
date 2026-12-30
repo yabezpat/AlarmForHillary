@@ -1069,8 +1069,8 @@ private fun DrawScope.penyelam(t: Float) {
     drawRect(tegak(250f, 270f, w(0xFFC7D2E0), w(0xFF55606E)), Offset(292f, 250f), Size(22f, 20f))
     bola(303f, 246f, 9f, w(0xFFFFB0B0), w(0xFFE5384A), w(0xFF8E0E22))
     garis(w(0xFF3A4454), 281f, 320f, 325f, 320f, 9f)
-    lengkung(w(0xFF222B3A), 12f) { moveTo(300f, 250f); cubicTo(292f, 204f, 262f, 292f, 196f, 238f) }
-    lengkung(w(0x88A9B8CF), 3f) { moveTo(299f, 248f); cubicTo(291f, 201f, 261f, 288f, 196f, 235f) }
+    lengkung(w(0xFF222B3A), 12f) { moveTo(300f, 250f); cubicTo(292f, 214f, 262f, 306f, 196f, 254f) }
+    lengkung(w(0x88A9B8CF), 3f) { moveTo(299f, 248f); cubicTo(291f, 211f, 261f, 302f, 196f, 251f) }
     // tali dan masker kaca
     garis(w(0xFF1D5F8C), 112f, 180f, 86f, 168f, 10f)
     garis(w(0xFF1D5F8C), 248f, 180f, 274f, 168f, 10f)
@@ -1081,8 +1081,8 @@ private fun DrawScope.penyelam(t: Float) {
     garis(w(0xBBFFFFFF), 126f, 176f, 146f, 162f, 5f)
     garis(w(0x88FFFFFF), 130f, 190f, 137f, 185f, 4f)
     // corong napas
-    lonjong(tegak(218f, 250f, w(0xFF4A5874), w(0xFF151C2B)), 180f, 235f, 48f, 32f)
-    bola(180f, 235f, 10f, w(0xFFCFFAFF), w(0xFF35C2DA), w(0xFF0E6B8C))
+    lonjong(tegak(235f, 267f, w(0xFF4A5874), w(0xFF151C2B)), 180f, 251f, 48f, 32f)
+    bola(180f, 251f, 10f, w(0xFFCFFAFF), w(0xFF35C2DA), w(0xFF0E6B8C))
     bintangLaut(246f, 130f, 20f, 14f)
     for (i in 0 until 7) {
         val p = (t * 0.55f + i / 7f) % 1f
@@ -1163,11 +1163,14 @@ private fun DrawScope.katak(t: Float) {
     lengkung(w(0xFF1D2A14), 3f) { moveTo(168f, y + 1f); quadraticTo(180f, y + 12f, 192f, y + 1f) }
     aster(214f, y - 36f, 11f, w(0xFFFFE1E8))
     rona(w(0xFFFF8FA8))
-    // kumis busa susu
-    drawPath(jalur {
-        moveTo(146f, 228f); quadraticTo(160f, 208f, 180f, 220f); quadraticTo(200f, 208f, 214f, 228f)
-        quadraticTo(198f, 220f, 180f, 228f); quadraticTo(162f, 220f, 146f, 228f); close()
-    }, tegak(210f, 230f, w(0xFFFFFFFF), w(0xFFDCEFB8)))
+    // sisa busa susu di atas bibir
+    val busa = w(0xF2FBFFF0)
+    lengkung(busa, 6f) { moveTo(157f, 243f); quadraticTo(168f, 234f, 180f, 238f); quadraticTo(192f, 234f, 203f, 243f) }
+    for ((x, y, r) in listOf(
+        Triple(157f, 243f, 4f), Triple(166f, 238f, 5f), Triple(174f, 237f, 4f),
+        Triple(187f, 237f, 4.5f), Triple(196f, 239f, 5f), Triple(203f, 244f, 3.5f)
+    )) bola(x, y, r, w(0xFFFFFFFF), w(0xFFF4FBE4), w(0xFFCBE3A0))
+    bola(205f, 253f, 2.5f, w(0xFFFFFFFF), w(0xFFF4FBE4), w(0xFFCBE3A0)) // setetes di sudut
 }
 
 private fun DrawScope.pantai(t: Float) {
@@ -1215,7 +1218,10 @@ private fun DrawScope.bandoHati(t: Float) {
 }
 
 private fun DrawScope.jasHujan(t: Float) {
-    withTransform({ translate(0f, -28f) }) { // tudung dinaikkan
+    withTransform({
+        translate(0f, -28f)
+        scale(0.87f, 0.9f, Offset(180f, 213f))
+    }) { // tudung dinaikkan dan dikecilkan
         // tudung jas hujan bentuk katak kuning
         drawPath(jalur {
             moveTo(62f, 296f); cubicTo(30f, 30f, 330f, 30f, 298f, 296f)
