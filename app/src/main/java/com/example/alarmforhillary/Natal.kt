@@ -6,8 +6,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -29,7 +27,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.random.Random
 
-/* true HANYA untuk tes. Ubah ke false sebelum APK dikirim! */
+/* true HANYA untuk tes surat Tahun Baru. Ubah ke false sebelum APK dikirim! */
 const val PRATINJAU = false
 
 var Marun by mutableStateOf(Color(0xFF8E1B2C))
@@ -45,14 +43,9 @@ fun NatalTheme(content: @Composable () -> Unit) = MaterialTheme(
     content = content
 )
 
-fun isNatal(): Boolean {
-    val t = LocalDate.now()
-    return PRATINJAU || (t.monthValue == 12 && t.dayOfMonth in 25..26)
-}
-
 private fun prefs(c: Context) = c.getSharedPreferences("kado", Context.MODE_PRIVATE)
 // true hanya kalau suratnya sudah terbuka hari ini, dan hari ini memang hari suratnya
-fun kadoSudahDibuka(c: Context) = (isNatal() || hariTahunBaru()) &&
+fun kadoSudahDibuka(c: Context) = hariTahunBaru() &&
         prefs(c).getString("terbuka", "") == LocalDate.now().toString()
 private fun tandaiTerbuka(c: Context) = prefs(c).edit().putString("terbuka", LocalDate.now().toString()).apply()
 
@@ -184,7 +177,7 @@ private fun TombolTahan(onStop: () -> Unit) {
             Text("DARURAT", color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
     }
-//    Text("Tahan 10 detik untuk mematikan", color = Color.Gray)
+    Text("Tahan 10 detik untuk mematikan", color = Color.Gray)
 }
 
 /* ---------- Pesan di layar "Misi selesai" ---------- */
@@ -223,7 +216,7 @@ Happy New Year my Queen🎆
 
 What a long journey last year. I still don't get how we managed to find each other when the chances were so small. We'd never even had a conversation, and we only caught glimpses of each other, very rarely. For you, it was the color of my phone that made you notice me. For me, it was that glimpse of you when you came to watch my vocal group perform. Because of your courage to take that first step, we had a reason to get to know each other, and we've come this close.
 
-And for all of that, I'll never stop saying "THANK YOU". Last year was one of my best years, and you're the reason. You're not just someone I like, you've become the the best friend I could ever ask for. I'm proud to have someone who always supports me, reminds me about the good and the bad, and listens to my stories. I'm so happy I know you, and even happier if you're happy knowing me too. I hope how we feel about each other stays the same.
+And for all of that, I'll never stop saying "THANK YOU". Last year was one of my best years, and you're the reason. You're not just someone I like, you've become the best friend I could ever ask for. I'm proud to have someone who always supports me, reminds me about the good and the bad, and listens to my stories. I'm so happy I know you, and even happier if you're happy knowing me too. I hope how we feel about each other stays the same.
 
 I'm sorry for all my mistakes, including when my teasing, my nonstop talking, and my random unimportant stories bothered you. I want to do better. I'm also sorry I can't give you something better yet. Sometimes I feel like I'm too simple, and this app is the only gift I can give you. But I made it with all my heart.
 
@@ -244,78 +237,28 @@ Yabes😺
 @Composable
 fun Penutup(onTutup: () -> Unit) {
     val ctx = LocalContext.current
-    if (!isNatal()) {
-        val foto = remember {
-            listOf("semangat", "semangat1", "semangat2", "semangat3", "semangat4", "semangat5", "semangat6", "semangat7", "semangat8", "semangat9") // nama foto tanpa .jpg
-                .map { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }
-                .filter { it != 0 }
-                .randomOrNull() ?: 0
-        }
-        val tahunBaru = hariTahunBaru()
-        if (tahunBaru) {
-            LaunchedEffect(Unit) { tandaiTerbuka(ctx) }
-            LaguSurat()
-        }
-        val pesan = remember {
-            val jam = AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour
-            ((if (jam in 4..10) PESAN_PAGI else PESAN_SELAIN_PAGI) + PESAN_BEBAS).random()
-        }
-        if (!tahunBaru && foto != 0) Image(
-            painterResource(foto), null,
-            Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(28.dp)),
-            contentScale = ContentScale.Crop
-        )
-        Text(if (tahunBaru) PESAN_TAHUN_BARU else pesan, Modifier.padding(horizontal = 12.dp), textAlign = TextAlign.Center,
-            color = if (tahunBaru) Color.White else Color.Unspecified,
-            style = if (tahunBaru) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge)
-        Button(onClick = onTutup) { Text("Tutup") }
-        return
+    val tahunBaru = hariTahunBaru()
+    if (tahunBaru) {
+        LaunchedEffect(Unit) { tandaiTerbuka(ctx) }
+        LaguSurat()
     }
-    LaunchedEffect(Unit) { tandaiTerbuka(ctx) }
-    LaguSurat()
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Kartu)) {
-        Text(SURAT, Modifier.padding(20.dp))
+    val foto = remember {
+        listOf("semangat", "semangat1", "semangat2", "semangat3", "semangat4", "semangat5", "semangat6", "semangat7", "semangat8", "semangat9") // nama foto tanpa .jpg
+            .map { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }
+            .filter { it != 0 }
+            .randomOrNull() ?: 0
     }
-    Galeri()
+    val pesan = remember {
+        val jam = AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour
+        ((if (jam in 4..10) PESAN_PAGI else PESAN_SELAIN_PAGI) + PESAN_BEBAS).random()
+    }
+    if (!tahunBaru && foto != 0) Image(
+        painterResource(foto), null,
+        Modifier.fillMaxWidth().height(380.dp).clip(RoundedCornerShape(28.dp)),
+        contentScale = ContentScale.Crop
+    )
+    Text(if (tahunBaru) PESAN_TAHUN_BARU else pesan, Modifier.padding(horizontal = 12.dp), textAlign = TextAlign.Center,
+        color = if (tahunBaru) Color.White else Color.Unspecified,
+        style = if (tahunBaru) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleLarge)
     Button(onClick = onTutup) { Text("Tutup") }
 }
-
-/** Membaca foto1..foto6 dari res/drawable. Foto yang belum ada dilewati. */
-@Composable
-fun Galeri() {
-    val ctx = LocalContext.current
-    val foto = remember {
-        (1..6).map { ctx.resources.getIdentifier("foto$it", "drawable", ctx.packageName) }.filter { it != 0 }
-    }
-    if (foto.isEmpty()) return
-    val pager = rememberPagerState { foto.size }
-    HorizontalPager(pager, Modifier.fillMaxWidth().height(420.dp)) { i ->
-        Image(painterResource(foto[i]), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
-    }
-    Text("← geser →  ${pager.currentPage + 1}/${foto.size}", color = Emas, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-    Text("Btw, cuma dikit foto foto ta' jer wkwkwk.. tahun depan banyakin dehh", textAlign = TextAlign.Center)
-}
-
-val SURAT = """
-Selamat Natal, Queen Hillary 🎄
-
--- First, sebelum mu baca, kalau misal lagi nda sempat ko baca i karna sibuk atau buru-buru ke gereja, nanti pi mu baca, ada ji di halaman utama alarmnya, tapi eksklusif hari ini ji bisa mu baca. Jadi kalau belum siap baca, baca nanti ajaa --
-
-Ehehe Sorry pagi-pagi sudah disuruh ngetik, jawab quiz, selfie, sampai teriak-teriak..
-
-Nah btw akhirnya sudah selesai alarmnya. Bebas sih mau mu pake lagi atau nda, soalnya terlalu ribet alarmnya hehe.
-Selain buat ribet ko setiap pagi wkwkw, ini aplikasi kubikin karnaa -- ceritanya ku bantu bangunkann ko setiap pagi gitulaa awikwok, tapi Yabes versi aplikasi gitu anjas... ya selain itu, karna mubilang juga kalau sulit koo bangun.. nda kutau sebenarnya bisa ji kah na bantu betul ko ini alarm, karna ya namanya juga alarm, yang bikin ki bangun suaranya, bukan fitur nya akwokawo.. tapi ya gitulahh, biar lebih cepat ko segarr kalo bangunnn...
-
-Batewe, Tengkiuu sekalii sudah support na selaluu, bantu sesuatu, temani main, temani kerja tugas, telponann, dengar bualan/omongan nda jelasku dan yaa banyak lagii dehh. Tengkiuu sudah selalu bikin na semangat.. biasa betmut dan malas bang mo lakukan sesuatu itu tapi selalu na semangatt kalau chattingg ki lagi hehe wkwkwk.  -- Kuingat oji warna hp ku yang bikin ko liat na wkwkwk, dan kek beryukur na karna ini warna hp bisa bawa ko ke saya aowkoaw,, hal paling kusyukuri tahun inii.
-
-Maaf sekalii kalau ada kesalahan-kesalahanku, kata-kataku yang bikin ko tersinggung, sesuatu yang bikin risih koo, mungkin pernah na bikin ko cemburuu, atau kesalahan-kesalahan lain baik yang kecil maupun yang besar. Maaf sekali, tidak pernah na berniat buat bikin perasaanmu jadi jelek, always try to make you feel good and more.. Kalau ada kesalahanku, mungkin bisa langsung bilang aja, atau ada apa yang mu rasakan, bilang aja, cerita aja, bakal ku respon jii, nda usah malu beb...
-
-Ending, -- Semoga Natal ini membawa damai dan sukacita buat Hileri, Jeje, dan Papa. Semoga sehat selalu,  dilancarkan selalu yang dikerjakan, SEMOGA DITERIMA DI UNER, dannn semoga masih bisa na kasih ko hadiah di Natal-Natal selanjutnyaa hehe...
-
-Maaf kalau terkesan lebayy hehe...
-Itu aja, makasihh banyakk atas semuanyaaa🫰
-
-Lovv
-Yabes😺
-""".trim()
-//oke

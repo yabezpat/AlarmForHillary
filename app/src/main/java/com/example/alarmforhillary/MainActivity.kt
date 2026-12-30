@@ -61,7 +61,7 @@ var bukaKamera by mutableStateOf(false)
 
 @Composable
 private fun LayarSurat(onTutup: () -> Unit) {
-    val tahunBaru = !isNatal() && hariTahunBaru()
+    val tahunBaru = hariTahunBaru()
     BackHandler(onBack = onTutup)
     Box(Modifier.fillMaxSize().background(if (tahunBaru) Malam else Muda)) {
         Column(

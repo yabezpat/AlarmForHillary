@@ -11,8 +11,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
+/** Surat Tahun Baru hanya muncul pada 1 Januari 2027. */
 fun hariTahunBaru(): Boolean {
-    return true // TES
+    val hari = java.time.LocalDate.now()
+    return PRATINJAU || (hari.year == 2027 && hari.monthValue == 1 && hari.dayOfMonth == 1)
 }
 
 @Composable

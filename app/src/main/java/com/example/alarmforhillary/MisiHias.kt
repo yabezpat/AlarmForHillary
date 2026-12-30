@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -189,7 +188,6 @@ val KALIMAT_MANIS: List<String>
         )
     }
 
-/** Amplop bersegel. Saat [buka], segel pecah dan kertas kecil keluar. */
 /** Amplop bersegel sesuai tema aktif. Saat [buka], segel pecah dan kertas kecil keluar. */
 @Composable
 fun Amplop(buka: Boolean, kalimat: String, tema: Int = temaAktif) {

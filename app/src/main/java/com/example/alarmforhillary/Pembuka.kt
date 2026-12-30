@@ -1,6 +1,11 @@
 package com.example.alarmforhillary
 
 import android.media.MediaPlayer
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -36,21 +41,45 @@ fun Pembuka(onSelesai: () -> Unit) {
         suara?.let {
             runCatching {
                 android.media.audiofx.LoudnessEnhancer(it.audioSessionId).apply {
-                    setTargetGain(1000)
+                    setTargetGain(850)
                     enabled = true
                 }
             }.getOrNull()
         }
     }
-    DisposableEffect(Unit) { onDispose { penguat?.release(); suara?.release() } }
+    // berhenti sebentar kalau keluar dari app, lanjut lagi (suara dan animasi bersamaan) saat kembali
+    val activity = LocalActivity.current as ComponentActivity
+    var sudahMulai by remember { mutableStateOf(false) }
+    var jedaTotal by remember { mutableLongStateOf(0L) } // lama di background (ms)
+    DisposableEffect(Unit) {
+        var keluarPada = 0L
+        val pantau = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                keluarPada = SystemClock.uptimeMillis()
+                suara?.pause()
+            }
+            if (event == Lifecycle.Event.ON_START && keluarPada > 0L) {
+                jedaTotal += SystemClock.uptimeMillis() - keluarPada
+                keluarPada = 0L
+                if (sudahMulai) suara?.start()
+            }
+        }
+        activity.lifecycle.addObserver(pantau)
+        onDispose {
+            activity.lifecycle.removeObserver(pantau)
+            penguat?.release()
+            suara?.release()
+        }
+    }
 
     BackHandler { selesai() }
     LaunchedEffect(Unit) {
         withFrameMillis { } // tunggu layar pertama siap
         val mulai = withFrameMillis { it }
         suara?.start()
+        sudahMulai = true
         while (t < 11.5f && !AlarmState.ringing.value) {
-            t = (withFrameMillis { it } - mulai) / 1000f
+            t = (withFrameMillis { it } - mulai - jedaTotal) / 1000f
         }
         selesai()
     }
