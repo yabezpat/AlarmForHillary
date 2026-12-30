@@ -164,15 +164,21 @@ private fun DrawScope.serpihan(tema: Int, i: Int, x: Float, y: Float, sisa: Floa
 
 /* ===================== Misi terakhir: amplop ===================== */
 
-// Ganti dengan kalimatmu sendiri. Dipilih acak tiap alarm.
-val KALIMAT_MANIS = listOf(
-    "Selamat pagi. Semoga harimu selembut senyummu.",
-    "Kamu sudah bangun, itu kemenangan pertama hari ini.",
-    "Pelan-pelan aja, yang penting jalan terus.",
-    "Ada yang bangga sama kamu hari ini.",
-    "Jangan lupa sarapan, ya.",
-    "Apa pun tugasnya, kamu pasti bisa."
-)
+// Pantun di amplop, dipilih acak tiap alarm
+val KALIMAT_MANIS: List<String>
+    get() {
+        val pagi = (AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour) in 4..10
+        return listOfNotNull(
+            if (pagi) "Buah nangka, buah duku,\nSelamat pagi, sayangku. (maap alay)" else null,
+            if (pagi) "Ikan lele makan roti,\nJangan lupa sarapan pagi.." else null,
+            "Beli tahu di pinggir kali,\nBangun dulu, jangan tidur lagi.",
+            "Dinosaurus main layangan,\nJauh begini, tetap kepikiran. (maap alay)",
+            "Nasi goreng pakai sosis,\nBaru bangun aja udah manis.",
+            "Alien mendarat cari martabak,\nKamu melek, dunia langsung semarak.",
+            "Peta dilipat jadi perahu,\nSejauh apa pun, hatiku ke kamu. (maap alay)",
+            "Gula aren masuk ke kopi,\nKalah manis sama kamu, nih."
+        )
+    }
 
 /** Amplop bersegel. Saat [buka], segel pecah dan kertas kecil keluar. */
 @Composable
@@ -189,6 +195,7 @@ fun Amplop(buka: Boolean, kalimat: String) {
         ) {
             Text("NAIZ COCOKS", color = Color(0xFF2E9E5B), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             Text(kalimat, color = Color(0xFF3A2418), fontSize = 13.sp, lineHeight = 17.sp, textAlign = TextAlign.Center, maxLines = 5)
+            Text("- Yabes", color = Color(0xFFC2185B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
         Canvas(Modifier.fillMaxSize()) { amplopDepan(p) }
     }

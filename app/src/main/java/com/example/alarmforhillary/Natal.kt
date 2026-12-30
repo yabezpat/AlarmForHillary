@@ -188,21 +188,36 @@ private fun TombolTahan(onStop: () -> Unit) {
 }
 
 /* ---------- Pesan di layar "Misi selesai" ---------- */
+/* ---------- Kata-kata penyemangat di halaman akhir ---------- */
+private val sapaWaktu: String
+    get() = when (AlarmState.aktif?.hour ?: java.time.LocalTime.now().hour) {
+        in 4..10 -> "Gudd morningg"
+        in 11..14 -> "Siaang"
+        in 15..17 -> "Gudd afternoon"
+        else -> "Haii"
+    }
 private val PESAN_PAGI = listOf( // alarm pukul 04.00 sampai 10.59
     "Gudd Morningg  Queen, Semoga harinya lancar! Have a nice day🫰",
-    "Nah, udah bangun. Jangan lupa sarapan beb🍜"
+    "Nah, udah bangun. Jangan lupa sarapan beb🍜",
+    "Jangan lupa sarapan. Perintah ini, bukan saran wkwk",
+    "Bangun pagi aja bisa, apalagi yang lain."
 )
-private val PESAN_SELAIN_PAGI = listOf<String>(
-    // tambahkan pesan siang atau malam di sini
+private val PESAN_SELAIN_PAGI = listOf(
+    "Jangan lupa makan. Perintah ini, bukan saran wkwk"
 )
-private val PESAN_BEBAS = listOf( // jam berapa saja
-    "Bangga sekali mii Batman sudah bangun Queen-nya",
-    "Kalau capek jangan lupa istirahat. Cerita jugak kalau ada sesuatu😸 Cemangattz!",
-    "Breaking News: Hillary sudah bangun🙀 Cemangat-Cemangat",
-    "Cemangaatt🫰, Jangan lupa minum bebeh💧",
-    "Sudah makan belum, jangan sampai lupa beb🍚",
-    "Semangatt cantikk💐"
-)
+private val PESAN_BEBAS: List<String> // jam berapa saja
+    get() = listOf(
+        "$sapaWaktu, my favorit person gwej💐",
+        "Senyum dulu dong beb. Kalau senyum jadi cantik😼",
+        "Hai maniez, cemangat cemangat",
+        "Semangat-semangat, nda boleh malas-malas",
+        "Deh, bangga sekali mii Batman sudah bangun Queen-nya",
+        "Kalau capek jangan lupa istirahat. Cerita jugak kalau ada sesuatu😸 Cemangattz!",
+        "Breaking News: Hillary sudah bangun🙀 Cemangat-Cemangat",
+        "Cemangaatt🫰, Jangan lupa minum bebeh",
+        "Sudah makan belum, jangan sampai lupa beb🍚",
+        "Semangatt cantikk💐"
+    )
 private val PESAN_TAHUN_BARU = """
 Happy New Year my Queen🎆
 
