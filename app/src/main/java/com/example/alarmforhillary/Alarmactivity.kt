@@ -157,7 +157,7 @@ fun AlarmScreen(activity: ComponentActivity) {
     fun keQuiz() {
         AlarmState.quizIndex = Random.nextInt(QuizData.items.size)
         AlarmState.stage.value = Stage.QUIZ
-        AlarmService.sendSong(activity, if (santai) 2 else 3)
+        AlarmService.sendSong(activity, 2)
     }
 
     fun tuntas() {
@@ -211,11 +211,11 @@ fun AlarmScreen(activity: ComponentActivity) {
                         // urutan: ketik, selfie, suara, lalu amplop berisi kuis
                         Stage.TYPING -> TypingStage {
                             AlarmState.stage.value = Stage.SCAN
-                            AlarmService.sendSong(activity, 2)
+                            AlarmService.sendSong(activity, 3)
                         }
                         Stage.SCAN -> SelfieStage {
                             AlarmState.stage.value = Stage.VOICE
-                            AlarmService.sendSong(activity, 2, duck = true)
+                            AlarmService.sendSong(activity, 3, duck = true)
                         }
                         Stage.VOICE -> VoiceStage { keQuiz() }
                         Stage.QUIZ -> QuizStage { pindah = true }
