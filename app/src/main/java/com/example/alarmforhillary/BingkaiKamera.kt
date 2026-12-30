@@ -110,7 +110,7 @@ fun DrawScope.gambarHiasan(
             8 -> bingkaiHujan(t)
             9 -> bingkaiGalaksi(t)
         }
-        if (efek >= 0 && wajah != null) diWajah(efek, wajah, t, k, size.width, size.height)
+        if (efek >= 0 && wajah != null) diWajah(efek, wajah, t, k, size.width, size.height, indeksBingkai != 5)
     }
 }
 
@@ -1007,7 +1007,7 @@ private fun DrawScope.bingkaiGalaksi(t: Float) {
    Digambar pada wajah acuan: pusat x = 180, mata y = 182, hidung (180, 205),
    mulut y = 232, lebar 168. Lalu digeser, diputar, dan diperbesar mengikuti wajah. */
 
-private fun DrawScope.diWajah(efek: Int, muka: Wajah, t: Float, k: Float, lebar: Float, tinggi: Float) {
+private fun DrawScope.diWajah(efek: Int, muka: Wajah, t: Float, k: Float, lebar: Float, tinggi: Float, gelas: Boolean) {
     // koordinat analisis ke layar (FILL_CENTER), dicerminkan seperti preview kamera depan
     val skala = maxOf(lebar / muka.lebarGambar, tinggi / muka.tinggiGambar)
     val geserX = (muka.lebarGambar * skala - lebar) / 2f
@@ -1028,7 +1028,7 @@ private fun DrawScope.diWajah(efek: Int, muka: Wajah, t: Float, k: Float, lebar:
             2 -> mahkota(t)
             3 -> kelinci(t)
             4 -> topiTidur(t)
-            5 -> barista(t)
+            5 -> barista(t, gelas)
             6 -> pantai(t)
             7 -> bandoHati(t)
             8 -> jasHujan(t)
@@ -1144,14 +1144,14 @@ private fun DrawScope.topiTidur(t: Float) {
     kilau(250f, 194f, 7f, w(0xFFFFF4BF), kelip(t, 1)); kilau(110f, 196f, 6f, w(0xFFFFF4BF), kelip(t, 3))
 }
 
-private fun DrawScope.barista(t: Float) {
+private fun DrawScope.barista(t: Float, gelas: Boolean) {
     val atas = w(0xFFCFE3A4)
     val dasar = w(0xFF8FAE5C)
     val bawah = w(0xFF52703A)
     // baret matcha agak miring
-    lonjong(pusar(150f, 72f, 100f, atas, dasar, bawah), 170f, 92f, 172f, 66f)
-    lonjong(bawah, 180f, 116f, 132f, 22f)
-    lengkung(bawah, 8f) { moveTo(166f, 62f); quadraticTo(168f, 50f, 178f, 47f) }
+    lonjong(pusar(150f, 88f, 100f, atas, dasar, bawah), 170f, 108f, 172f, 66f)
+    lonjong(bawah, 180f, 132f, 132f, 22f)
+    lengkung(bawah, 8f) { moveTo(166f, 78f); quadraticTo(168f, 66f, 178f, 63f) }
     // pin katak kecil di baret
     bola(222f, 96f, 13f, w(0xFFE4F7B8), w(0xFF83B94F), w(0xFF4C7F31))
     for (sisi in listOf(-1f, 1f)) {
@@ -1172,29 +1172,31 @@ private fun DrawScope.barista(t: Float) {
         quadraticTo(165f, 246f, 160f, 244f)
         close()
     }, w(0xB8EEF6D8))
-    // gelas matcha latte dengan latte art hati
-    val x = 296f
-    val y = 306f
-    lengkung(w(0xFFF4F1E4), 9f) { moveTo(x + 30f, y + 8f); cubicTo(x + 56f, y + 8f, x + 52f, y + 42f, x + 24f, y + 40f) }
-    drawPath(jalur {
-        moveTo(x - 34f, y); lineTo(x + 34f, y)
-        cubicTo(x + 32f, y + 64f, x - 32f, y + 64f, x - 34f, y)
-        close()
-    }, w(0xFFF8F6EC))
-    lonjong(w(0xFFF8F6EC), x, y, 68f, 22f)
-    lonjong(dasar, x, y, 58f, 16f)
-    drawPath(jalur {
-        moveTo(x, y + 6f)
-        cubicTo(x - 20f, y - 3f, x - 7f, y - 9f, x, y - 2f)
-        cubicTo(x + 7f, y - 9f, x + 20f, y - 3f, x, y + 6f)
-        close()
-    }, w(0xFFF4F8E2))
-    // uap bergoyang
-    for (i in -1..1) {
-        val u = sin(t * 2f + i) * 5f
-        lengkung(w(0x99FFFFFF), 3f) {
-            moveTo(x + i * 16f, y - 16f)
-            cubicTo(x + i * 16f + u, y - 30f, x + i * 16f - u, y - 40f, x + i * 16f + u, y - 54f)
+    if (gelas) {
+        // gelas matcha latte dengan latte art hati
+        val x = 296f
+        val y = 306f
+        lengkung(w(0xFFF4F1E4), 9f) { moveTo(x + 30f, y + 8f); cubicTo(x + 56f, y + 8f, x + 52f, y + 42f, x + 24f, y + 40f) }
+        drawPath(jalur {
+            moveTo(x - 34f, y); lineTo(x + 34f, y)
+            cubicTo(x + 32f, y + 64f, x - 32f, y + 64f, x - 34f, y)
+            close()
+        }, w(0xFFF8F6EC))
+        lonjong(w(0xFFF8F6EC), x, y, 68f, 22f)
+        lonjong(dasar, x, y, 58f, 16f)
+        drawPath(jalur {
+            moveTo(x, y + 6f)
+            cubicTo(x - 20f, y - 3f, x - 7f, y - 9f, x, y - 2f)
+            cubicTo(x + 7f, y - 9f, x + 20f, y - 3f, x, y + 6f)
+            close()
+        }, w(0xFFF4F8E2))
+        // uap bergoyang
+        for (i in -1..1) {
+            val u = sin(t * 2f + i) * 5f
+            lengkung(w(0x99FFFFFF), 3f) {
+                moveTo(x + i * 16f, y - 16f)
+                cubicTo(x + i * 16f + u, y - 30f, x + i * 16f - u, y - 40f, x + i * 16f + u, y - 54f)
+            }
         }
     }
     // daun teh melayang
