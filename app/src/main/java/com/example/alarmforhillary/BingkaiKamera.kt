@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 
 /** Posisi wajah dalam ukuran gambar analisis kamera (sudah diputar tegak). */
@@ -44,13 +45,18 @@ data class Wajah(
 /* Semua gambar memakai bidang 324 x 452 (sama dengan desain), mulai dari titik (18, 18). */
 const val RASIO_BINGKAI = 324f / 452f
 
+/** Efek wajah, urutannya sama dengan bingkai tema tapi bisa dipilih terpisah. */
+val NAMA_FILTER = listOf(
+    "Reindeer", "Snorkel", "Crown", "Bunny", "Nightcap",
+    "Frog", "Sun Hat", "Headband", "Raincoat", "Helmet"
+)
+
 @Composable
 fun BingkaiTema(
     wajah: Wajah?,
     modifier: Modifier,
-    bingkai: Boolean = true,
-    filter: Boolean = true,
-    indeksBingkai: Int = temaAktif,
+    indeksBingkai: Int = temaAktif, // -1 = tanpa bingkai
+    efek: Int = temaAktif,          // -1 = tanpa efek wajah
     onWaktu: (Float) -> Unit = {}
 ) {
     var t by remember { mutableFloatStateOf(0f) }
@@ -77,38 +83,34 @@ fun BingkaiTema(
         }
     }
     Canvas(modifier) {
-        gambarHiasan(t, halus, bingkai, filter, indeksBingkai)
+        gambarHiasan(t, halus, indeksBingkai, efek)
     }
 }
 
 fun DrawScope.gambarHiasan(
     t: Float,
     wajah: Wajah?,
-    bingkai: Boolean,
-    filter: Boolean,
-    indeksBingkai: Int = temaAktif
+    indeksBingkai: Int,
+    efek: Int
 ) {
     val k = size.width / 324f
-    val tema = if (indeksBingkai < 0) temaAktif else indeksBingkai // "Tanpa" bingkai tetap bisa pakai filter
     withTransform({
         scale(k, k, Offset.Zero)
         translate(-18f, -18f)
     }) {
-        if (bingkai) {
-            when (tema) {
-                0 -> bingkaiNatal(t)
-                1 -> bingkaiLaut(t)
-                2 -> bingkaiLavender(t)
-                3 -> bingkaiSakura(t)
-                4 -> bingkaiMalam(t)
-                5 -> bingkaiMatcha(t)
-                6 -> bingkaiSenja(t)
-                7 -> bingkaiHati(t)
-                8 -> bingkaiHujan(t)
-                9 -> bingkaiGalaksi(t)
-            }
+        when (indeksBingkai) {
+            0 -> bingkaiNatal(t)
+            1 -> bingkaiLaut(t)
+            2 -> bingkaiLavender(t)
+            3 -> bingkaiSakura(t)
+            4 -> bingkaiMalam(t)
+            5 -> bingkaiMatcha(t)
+            6 -> bingkaiSenja(t)
+            7 -> bingkaiHati(t)
+            8 -> bingkaiHujan(t)
+            9 -> bingkaiGalaksi(t)
         }
-        if (filter && wajah != null) diWajah(tema, wajah, t, k, size.width, size.height)
+        if (efek >= 0 && wajah != null) diWajah(efek, wajah, t, k, size.width, size.height)
     }
 }
 
@@ -877,6 +879,12 @@ private fun DrawScope.bebek(x: Float, y: Float, cermin: Float) = withTransform({
     lonjong(w(0x88FF8A80), 13f, -13f, 7f, 5f)
 }
 
+/** Angka 0..1 yang tetap untuk tiap nomor, dipakai sebagai "acak". */
+private fun acak(n: Int): Float {
+    val v = sin(n * 12.9898f) * 43758.547f
+    return v - floor(v)
+}
+
 private fun DrawScope.bingkaiHujan(t: Float) {
     tepi(w(0xFF1F3A5F), w(0xFF6FA8DC), w(0xFFF9D66B), w(0xFF8E9BFF))
     drawRect(tegak(18f, 150f, w(0xAA6C83A8), w(0x006C83A8)), Offset(18f, 18f), Size(324f, 132f))
@@ -888,15 +896,18 @@ private fun DrawScope.bingkaiHujan(t: Float) {
         drawArc(c.a(0.75f), 270f, 90f, false, Offset(232f - r, 190f - r), Size(r * 2, r * 2), style = Stroke(8.4f))
     }
 
-    for (i in 0 until 26) { // garis hujan
-        val x = if (i % 2 == 0) 28f + (i * 23) % 66 else 270f + (i * 19) % 68
-        val y = 60f + (i * 57f + t * 260f) % 370f
-        drawLine(tegak(y, y + 26f, w(0x00D6EEFF), w(0xCCD6EEFF)), Offset(x + 6f, y), Offset(x, y + 26f), 2.6f, StrokeCap.Round)
+    for (i in 0 until 40) { // rintik hujan acak di kedua sisi
+        val x = (if (i % 2 == 0) 28f else 268f) + acak(i) * 64f
+        val y = 56f + (acak(i + 100) * 376f + t * (170f + acak(i + 200) * 150f)) % 376f
+        val panjang = 8f + acak(i + 300) * 12f
+        val alfa = 0.35f + acak(i + 400) * 0.5f
+        drawLine(tegak(y, y + panjang, w(0x00D6EEFF), w(0xFFD6EEFF).a(alfa)),
+            Offset(x + panjang * 0.18f, y), Offset(x, y + panjang), 1.4f + acak(i + 500) * 1.4f, StrokeCap.Round)
     }
     for (i in 0 until 8) {
-        val x = if (i % 2 == 0) 36f + (i * 11) % 36 else 292f + (i * 13) % 36
-        val y = 90f + (i * 93f + t * 90f) % 320f
-        tetes(x, y, 0.65f + i % 3 * 0.2f)
+        val x = (if (i % 2 == 0) 34f else 290f) + acak(i + 600) * 38f
+        val y = 90f + (acak(i + 700) * 320f + t * (60f + acak(i + 800) * 60f)) % 320f
+        tetes(x, y, 0.55f + acak(i + 900) * 0.5f)
     }
 
     val g = sin(t * 0.9f) * 6f
@@ -996,7 +1007,7 @@ private fun DrawScope.bingkaiGalaksi(t: Float) {
    Digambar pada wajah acuan: pusat x = 180, mata y = 182, hidung (180, 205),
    mulut y = 232, lebar 168. Lalu digeser, diputar, dan diperbesar mengikuti wajah. */
 
-private fun DrawScope.diWajah(tema: Int, muka: Wajah, t: Float, k: Float, lebar: Float, tinggi: Float) {
+private fun DrawScope.diWajah(efek: Int, muka: Wajah, t: Float, k: Float, lebar: Float, tinggi: Float) {
     // koordinat analisis ke layar (FILL_CENTER), dicerminkan seperti preview kamera depan
     val skala = maxOf(lebar / muka.lebarGambar, tinggi / muka.tinggiGambar)
     val geserX = (muka.lebarGambar * skala - lebar) / 2f
@@ -1011,7 +1022,7 @@ private fun DrawScope.diWajah(tema: Int, muka: Wajah, t: Float, k: Float, lebar:
         scale(s, s, Offset.Zero)
         translate(-180f, -205f)
     }) {
-        when (tema) {
+        when (efek) {
             0 -> rusa(t)
             1 -> penyelam(t)
             2 -> mahkota(t)
@@ -1204,28 +1215,30 @@ private fun DrawScope.bandoHati(t: Float) {
 }
 
 private fun DrawScope.jasHujan(t: Float) {
-    // tudung jas hujan bentuk katak kuning
-    drawPath(jalur {
-        moveTo(62f, 296f); cubicTo(30f, 30f, 330f, 30f, 298f, 296f)
-        lineTo(266f, 292f); cubicTo(292f, 74f, 68f, 74f, 94f, 292f); close()
-    }, serong(70f, 70f, 290f, 290f, w(0xFFFFF29A), w(0xFFFFC928), w(0xFFE08F00)))
-    lengkung(w(0xFFFFF6C4), 4f) { moveTo(95f, 286f); cubicTo(70f, 78f, 290f, 78f, 265f, 286f) }
-    for (sisi in listOf(-1f, 1f)) {
-        bola(180f + sisi * 52f, 92f, 27f, w(0xFFFFF29A), w(0xFFFFC928), w(0xFFD98600))
-        bulat(Color.White, 180f + sisi * 52f, 90f, 16f)
-        bola(180f + sisi * 52f, 91f, 9f, w(0xFF5A5A66), w(0xFF1D1D24), w(0xFF0A0A0E))
-    }
-    bulat(w(0xFFD98600), 170f, 108f, 2.6f); bulat(w(0xFFD98600), 190f, 108f, 2.6f)
-    // tali tudung
-    for (sisi in listOf(-1f, 1f)) {
-        val ux = 180f + sisi * 70f + sin(t * 2f + sisi) * 5f
-        lengkung(w(0xFFE8457A), 3f) { moveTo(180f + sisi * 84f, 286f); quadraticTo(180f + sisi * 66f, 310f, ux, 334f) }
-        bola(ux, 338f, 8f, w(0xFFFFC2D6), w(0xFFFF5C8A), w(0xFFB01E5A))
-    }
-    for (i in 0 until 6) {
-        val p = (t * 0.45f + i * 0.17f) % 1f
-        val x = if (i % 2 == 0) 72f + i else 288f - i
-        tetes(x, 150f + 130f * p, 0.7f)
+    withTransform({ translate(0f, -28f) }) { // tudung dinaikkan
+        // tudung jas hujan bentuk katak kuning
+        drawPath(jalur {
+            moveTo(62f, 296f); cubicTo(30f, 30f, 330f, 30f, 298f, 296f)
+            lineTo(266f, 292f); cubicTo(292f, 74f, 68f, 74f, 94f, 292f); close()
+        }, serong(70f, 70f, 290f, 290f, w(0xFFFFF29A), w(0xFFFFC928), w(0xFFE08F00)))
+        lengkung(w(0xFFFFF6C4), 4f) { moveTo(95f, 286f); cubicTo(70f, 78f, 290f, 78f, 265f, 286f) }
+        for (sisi in listOf(-1f, 1f)) {
+            bola(180f + sisi * 52f, 92f, 27f, w(0xFFFFF29A), w(0xFFFFC928), w(0xFFD98600))
+            bulat(Color.White, 180f + sisi * 52f, 90f, 16f)
+            bola(180f + sisi * 52f, 91f, 9f, w(0xFF5A5A66), w(0xFF1D1D24), w(0xFF0A0A0E))
+        }
+        bulat(w(0xFFD98600), 170f, 108f, 2.6f); bulat(w(0xFFD98600), 190f, 108f, 2.6f)
+        // tali tudung
+        for (sisi in listOf(-1f, 1f)) {
+            val ux = 180f + sisi * 70f + sin(t * 2f + sisi) * 5f
+            lengkung(w(0xFFE8457A), 3f) { moveTo(180f + sisi * 84f, 286f); quadraticTo(180f + sisi * 66f, 310f, ux, 334f) }
+            bola(ux, 338f, 8f, w(0xFFFFC2D6), w(0xFFFF5C8A), w(0xFFB01E5A))
+        }
+        for (i in 0 until 6) {
+            val p = (t * 0.45f + i * 0.17f) % 1f
+            val x = if (i % 2 == 0) 72f + i else 288f - i
+            tetes(x, 150f + 130f * p, 0.7f)
+        }
     }
     rona(w(0xFFFF8FA8))
 }

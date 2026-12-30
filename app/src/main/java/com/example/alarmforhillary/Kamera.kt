@@ -60,7 +60,7 @@ private fun ColumnScope.IsiKamera() {
     val activity = LocalActivity.current as ComponentActivity
     val scope = rememberCoroutineScope()
     var pilihBingkai by remember { mutableIntStateOf(temaAktif) }
-    var rusa by remember { mutableStateOf(true) } // efek di wajah sesuai bingkai
+    var pilihEfek by remember { mutableIntStateOf(temaAktif) }
     var depan by remember { mutableStateOf(true) }
     var wajah by remember { mutableStateOf<Wajah?>(null) }
     var status by remember { mutableStateOf("") }
@@ -115,60 +115,61 @@ private fun ColumnScope.IsiKamera() {
     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
         Box(Modifier.aspectRatio(RASIO_BINGKAI).clip(RoundedCornerShape(22.dp))) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize().clipToBounds())
-            BingkaiTema(wajah, Modifier.fillMaxSize(), pilihBingkai >= 0, rusa, pilihBingkai) { waktu[0] = it }
+            BingkaiTema(wajah, Modifier.fillMaxSize(), pilihBingkai, pilihEfek) { waktu[0] = it }
         }
     }
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FilterChip(
-            selected = pilihBingkai < 0,
-            onClick = { pilihBingkai = -1 },
-            label = { Text("Tanpa", color = if (pilihBingkai < 0) Tinta else Kuning) }
-        )
-        DAFTAR_TEMA.forEachIndexed { i, t ->
-            val aktif = pilihBingkai == i
-            FilterChip(
-                selected = aktif,
-                onClick = { pilihBingkai = i },
-                label = { Text(t[0] as String, color = if (aktif) Tinta else Kuning) }
-            )
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(rusa, { rusa = !rusa }, { Text("Filter wajah", color = if (rusa) Tinta else Kuning) })
-        TextButton(onClick = { depan = !depan }) { Text("🔄 Balik", color = Kuning) }
-    }
+    BarisPilihan("Bingkai", DAFTAR_TEMA.map { it[0] as String }, pilihBingkai) { pilihBingkai = it }
+    BarisPilihan("Efek", NAMA_FILTER, pilihEfek) { pilihEfek = it }
     if (status.isNotEmpty()) Text(status, color = Kuning)
-    TombolJepret(aktif = !sibuk) {
-        sibuk = true
-        status = "Menyimpan..."
-        // catat tampilan saat tombol ditekan
-        val t = waktu[0]
-        val muka = wajah
-        val pakaiBingkai = pilihBingkai
-        val pakaiRusa = rusa
-        val cermin = depan
-        jepret.takePicture(ContextCompat.getMainExecutor(activity), object : ImageCapture.OnImageCapturedCallback() {
-            override fun onCaptureSuccess(image: ImageProxy) {
-                scope.launch {
-                    val berhasil = withContext(Dispatchers.Default) {
-                        runCatching {
-                            val foto = image.use { olahFoto(it, cermin) }
-                            tempelHiasan(foto, t, muka, pakaiBingkai >= 0, pakaiRusa, pakaiBingkai)
-                            simpanKeGaleri(activity, foto)
-                        }.isSuccess
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextButton(onClick = { depan = !depan }, Modifier.align(Alignment.CenterEnd)) { Text("🔄 Balik", color = Kuning) }
+        TombolJepret(aktif = !sibuk) {
+            sibuk = true
+            status = "Menyimpan..."
+            // catat tampilan saat tombol ditekan
+            val t = waktu[0]
+            val muka = wajah
+            val pakaiBingkai = pilihBingkai
+            val pakaiEfek = pilihEfek
+            val cermin = depan
+            jepret.takePicture(ContextCompat.getMainExecutor(activity), object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    scope.launch {
+                        val berhasil = withContext(Dispatchers.Default) {
+                            runCatching {
+                                val foto = image.use { olahFoto(it, cermin) }
+                                tempelHiasan(foto, t, muka, pakaiBingkai, pakaiEfek)
+                                simpanKeGaleri(activity, foto)
+                            }.isSuccess
+                        }
+                        status = if (berhasil) "Tersimpan di galeri!" else "Gagal menyimpan, coba lagi."
+                        sibuk = false
                     }
-                    status = if (berhasil) "Tersimpan di galeri!" else "Gagal menyimpan, coba lagi."
+                }
+                override fun onError(exception: ImageCaptureException) {
+                    status = "Gagal mengambil foto, coba lagi."
                     sibuk = false
                 }
+            })
+        }
+    }
+}
+
+/** Satu baris chip yang bisa digeser; -1 berarti "Tanpa". */
+@Composable
+private fun BarisPilihan(judul: String, nama: List<String>, terpilih: Int, onPilih: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(judul, color = Kuning, modifier = Modifier.width(64.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (listOf("Polos") + nama).forEachIndexed { i, label ->
+                val aktif = terpilih == i - 1
+                FilterChip(
+                    selected = aktif,
+                    onClick = { onPilih(i - 1) },
+                    label = { Text(label, color = if (aktif) Tinta else Kuning) }
+                )
             }
-            override fun onError(exception: ImageCaptureException) {
-                status = "Gagal mengambil foto, coba lagi."
-                sibuk = false
-            }
-        })
+        }
     }
 }
 
@@ -193,14 +194,13 @@ private fun tempelHiasan(
     foto: Bitmap,
     t: Float,
     wajah: Wajah?,
-    bingkai: Boolean,
-    rusa: Boolean,
-    indeksBingkai: Int
+    indeksBingkai: Int,
+    efek: Int
 ) {
     CanvasDrawScope().draw(
         Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(foto.asImageBitmap()),
         Size(foto.width.toFloat(), foto.height.toFloat())
-    ) { gambarHiasan(t, wajah, bingkai, rusa, indeksBingkai) }
+    ) { gambarHiasan(t, wajah, indeksBingkai, efek) }
 }
 
 private fun simpanKeGaleri(c: Context, foto: Bitmap) {
