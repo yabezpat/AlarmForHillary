@@ -38,8 +38,9 @@ class MainActivity : ComponentActivity() {
                         BackHandler { modeLihat = false }
                         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { modeLihat = false } })
                     } else if (bacaSurat) LayarSurat { bacaSurat = false }
+                    else if (bukaKamera) LayarKamera { bukaKamera = false }
                     else MainScreen()
-                    if (!bacaSurat) Kejutan() // hanya di beranda, tidak saat misi atau surat
+                    if (!bacaSurat && !bukaKamera) Kejutan() // hanya di beranda, tidak saat misi, surat, atau kamera // hanya di beranda, tidak saat misi atau surat
                     var pembuka by remember { mutableStateOf(baruDibuka && !AlarmState.ringing.value) }
                     if (pembuka) Pembuka { pembuka = false }
                 }
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
 // true = sedang membaca ulang surat dari beranda
 var bacaSurat by mutableStateOf(false)
+var bukaKamera by mutableStateOf(false)
 
 @Composable
 private fun LayarSurat(onTutup: () -> Unit) {

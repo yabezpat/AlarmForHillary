@@ -184,6 +184,7 @@ private fun Beranda(
                     Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 30.sp, lineHeight = 38.sp,
                         fontWeight = FontWeight.ExtraBold, color = Tinta)
                 }
+                TombolBulat("📷", "Kamera") { bukaKamera = true }
                 TombolBulat("🖼️", "Lihat tema") { modeLihat = true }
                 TombolBulat("⚙️", "Pengaturan", onSetelan)
             }

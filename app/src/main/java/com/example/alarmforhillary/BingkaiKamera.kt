@@ -47,6 +47,7 @@ fun BingkaiTema(
     modifier: Modifier,
     bingkai: Boolean = true,
     rusa: Boolean = temaAktif == 0,
+    indeksBingkai: Int = temaAktif,
     onWaktu: (Float) -> Unit = {}
 ) {
     var t by remember { mutableFloatStateOf(0f) }
@@ -59,18 +60,24 @@ fun BingkaiTema(
         }
     }
     Canvas(modifier) {
-        gambarHiasan(t, wajah, bingkai, rusa)
+        gambarHiasan(t, wajah, bingkai, rusa, indeksBingkai)
     }
 }
 
-fun DrawScope.gambarHiasan(t: Float, wajah: Wajah?, bingkai: Boolean, rusa: Boolean) {
+fun DrawScope.gambarHiasan(
+    t: Float,
+    wajah: Wajah?,
+    bingkai: Boolean,
+    rusa: Boolean,
+    indeksBingkai: Int = temaAktif
+) {
     val k = size.width / 324f
     withTransform({
         scale(k, k, Offset.Zero)
         translate(-18f, -18f)
     }) {
         if (bingkai) {
-            when (temaAktif) {
+            when (indeksBingkai) {
                 0 -> saljuNatal(t)
                 1 -> biru(t)
                 2 -> lavender(t)

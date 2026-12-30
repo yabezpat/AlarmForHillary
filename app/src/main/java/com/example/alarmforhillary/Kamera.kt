@@ -35,6 +35,8 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 
 @Composable
 fun LayarKamera(onTutup: () -> Unit) {
@@ -57,7 +59,7 @@ fun LayarKamera(onTutup: () -> Unit) {
 private fun ColumnScope.IsiKamera() {
     val activity = LocalActivity.current as ComponentActivity
     val scope = rememberCoroutineScope()
-    var bingkai by remember { mutableStateOf(true) }
+    var pilihBingkai by remember { mutableIntStateOf(temaAktif) }
     var rusa by remember { mutableStateOf(false) }
     var depan by remember { mutableStateOf(true) }
     var wajah by remember { mutableStateOf<Wajah?>(null) }
@@ -113,12 +115,29 @@ private fun ColumnScope.IsiKamera() {
     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
         Box(Modifier.aspectRatio(RASIO_BINGKAI).clip(RoundedCornerShape(22.dp))) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize().clipToBounds())
-            BingkaiTema(wajah, Modifier.fillMaxSize(), bingkai, rusa) { waktu[0] = it }
+            BingkaiTema(wajah, Modifier.fillMaxSize(), pilihBingkai >= 0, rusa, pilihBingkai) { waktu[0] = it }
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FilterChip(
+            selected = pilihBingkai < 0,
+            onClick = { pilihBingkai = -1 },
+            label = { Text("Tanpa", color = if (pilihBingkai < 0) Tinta else Kuning) }
+        )
+        DAFTAR_TEMA.forEachIndexed { i, t ->
+            val aktif = pilihBingkai == i
+            FilterChip(
+                selected = aktif,
+                onClick = { pilihBingkai = i },
+                label = { Text(t[0] as String, color = if (aktif) Tinta else Kuning) }
+            )
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(bingkai, { bingkai = !bingkai }, { Text("Bingkai", color = Kuning) })
-        FilterChip(rusa, { rusa = !rusa }, { Text("Filter rusa", color = Kuning) })
+        FilterChip(rusa, { rusa = !rusa }, { Text("Filter rusa", color = if (rusa) Tinta else Kuning) })
         TextButton(onClick = { depan = !depan }) { Text("🔄 Balik", color = Kuning) }
     }
     if (status.isNotEmpty()) Text(status, color = Kuning)
@@ -128,7 +147,7 @@ private fun ColumnScope.IsiKamera() {
         // catat tampilan saat tombol ditekan
         val t = waktu[0]
         val muka = wajah
-        val pakaiBingkai = bingkai
+        val pakaiBingkai = pilihBingkai
         val pakaiRusa = rusa
         val cermin = depan
         jepret.takePicture(ContextCompat.getMainExecutor(activity), object : ImageCapture.OnImageCapturedCallback() {
@@ -137,7 +156,7 @@ private fun ColumnScope.IsiKamera() {
                     val berhasil = withContext(Dispatchers.Default) {
                         runCatching {
                             val foto = image.use { olahFoto(it, cermin) }
-                            tempelHiasan(foto, t, muka, pakaiBingkai, pakaiRusa)
+                            tempelHiasan(foto, t, muka, pakaiBingkai >= 0, pakaiRusa, pakaiBingkai)
                             simpanKeGaleri(activity, foto)
                         }.isSuccess
                     }
@@ -170,11 +189,18 @@ private fun olahFoto(image: ImageProxy, cermin: Boolean): Bitmap {
     return hasil
 }
 
-private fun tempelHiasan(foto: Bitmap, t: Float, wajah: Wajah?, bingkai: Boolean, rusa: Boolean) {
+private fun tempelHiasan(
+    foto: Bitmap,
+    t: Float,
+    wajah: Wajah?,
+    bingkai: Boolean,
+    rusa: Boolean,
+    indeksBingkai: Int
+) {
     CanvasDrawScope().draw(
         Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(foto.asImageBitmap()),
         Size(foto.width.toFloat(), foto.height.toFloat())
-    ) { gambarHiasan(t, wajah, bingkai, rusa) }
+    ) { gambarHiasan(t, wajah, bingkai, rusa, indeksBingkai) }
 }
 
 private fun simpanKeGaleri(c: Context, foto: Bitmap) {

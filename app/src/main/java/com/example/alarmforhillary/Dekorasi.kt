@@ -82,10 +82,6 @@ private fun DrawScope.awan(warna: Color, x: Float, y: Float, r: Float) {
 private val RASI = listOf(
     listOf( // huruf H
         listOf(-10 to -12, -10 to 0, -10 to 12), listOf(10 to -12, 10 to 0, 10 to 12), listOf(-10 to 0, 10 to 0)),
-    listOf( // finger heart: telunjuk, jempol, jari terlipat
-        listOf(-7 to 14, -8 to 2, -4 to 0, 4 to -11, 7 to -9, 2 to 0),
-        listOf(7 to 14, 9 to 4, 5 to 0, -3 to -10, -6 to -8, -1 to 0),
-        listOf(-8 to 7, 0 to 5, 8 to 8), listOf(-7 to 14, 7 to 14)),
     listOf( // kucing senyum
         listOf(-12 to 8, -13 to -2, -11 to -13, -5 to -7, 5 to -7, 11 to -13, 13 to -2, 12 to 8, 0 to 14, -12 to 8),
         listOf(-8 to 0, -5 to -3, -2 to 0), listOf(2 to 0, 5 to -3, 8 to 0),
@@ -435,15 +431,19 @@ fun Kejutan() {
                 for (i in 12 downTo 1) bulat(c(0xFFF5C542, 1f - i / 13f), kx + i * 3 * u, ky - i * 1.7f * u,
                     (3.5f - i * 0.22f) * u)
                 bulat(c(0xFFFFF2B0), kx, ky, 4 * u)
-            } else { // rasi acak: H, finger heart, atau kucing senyum
+            } else { // rasi acak: H, atau kucing senyum
                 val pilih = nasib.nextInt(RASI.size)
                 val cx = w * (0.2f + 0.6f * (kolom - 0.12f) / 0.76f)
                 RASI[pilih].forEach { garis ->
-                    val p = garis.map { Offset(cx + it.first * 1.3f * u, tengah + it.second * 1.3f * u) }
+                    val p = garis.map {
+                        Offset(
+                            cx + it.first * 1.3f * u,
+                            tengah + it.second * 1.3f * u
+                        )
+                    }
                     for (i in 1 until p.size) drawLine(c(0xFFF5C542, 0.6f), p[i - 1], p[i], 3f)
                     p.forEach { drawCircle(c(0xFFFFF2B0), 1.2f * u, it) }
                 }
-                if (pilih == 1) hati(c(0xFFFF8FB1), cx, tengah - 22 * u, 3.5f * u)
             }
             8 -> if (!muncul) { // semanggi empat daun
                 for (i in 0 until 4) {
