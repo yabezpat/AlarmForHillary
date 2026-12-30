@@ -119,15 +119,18 @@ private fun Color.a(alfa: Float) = copy(alpha = alfa.coerceIn(0f, 1f))
 
 private fun jalur(isi: Path.() -> Unit) = Path().apply(isi)
 
+private fun warnaWarni(a: Color, b: Color, c: Color?, d: Color?) = listOfNotNull(a, b, c, d)
+
 /** Gradasi dari atas ke bawah. */
-private fun tegak(y1: Float, y2: Float, vararg warna: Color) = Brush.verticalGradient(warna.toList(), y1, y2)
+private fun tegak(y1: Float, y2: Float, a: Color, b: Color, c: Color? = null, d: Color? = null) =
+    Brush.verticalGradient(warnaWarni(a, b, c, d), y1, y2)
 
 /** Gradasi miring dari satu titik ke titik lain. */
-private fun serong(x1: Float, y1: Float, x2: Float, y2: Float, vararg warna: Color) =
-    Brush.linearGradient(warna.toList(), Offset(x1, y1), Offset(x2, y2))
+private fun serong(x1: Float, y1: Float, x2: Float, y2: Float, a: Color, b: Color, c: Color? = null, d: Color? = null) =
+    Brush.linearGradient(warnaWarni(a, b, c, d), Offset(x1, y1), Offset(x2, y2))
 
-private fun pusar(x: Float, y: Float, r: Float, vararg warna: Color) =
-    Brush.radialGradient(warna.toList(), Offset(x, y), r)
+private fun pusar(x: Float, y: Float, r: Float, a: Color, b: Color, c: Color? = null, d: Color? = null) =
+    Brush.radialGradient(warnaWarni(a, b, c, d), Offset(x, y), r)
 
 private fun DrawScope.bulat(warna: Color, x: Float, y: Float, r: Float) = drawCircle(warna, r, Offset(x, y))
 
