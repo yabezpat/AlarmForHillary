@@ -381,6 +381,11 @@ private fun Pengaturan(onKembali: () -> Unit) {
                 ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
     }
 
+    val izinBaterai = remember(cek) {
+        ctx.getSystemService(android.os.PowerManager::class.java)
+            .isIgnoringBatteryOptimizations(ctx.packageName)
+    }
+
     Column(
         Modifier.fillMaxSize().safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(24.dp),
@@ -400,6 +405,32 @@ private fun Pengaturan(onKembali: () -> Unit) {
         }
         Tombol((if (izinLayar) "✓ " else "") + "Izinkan tampil layar penuh") {
             if (Build.VERSION.SDK_INT >= 34) buka(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+        }
+        Tombol((if (izinBaterai) "✓ " else "") + "Matikan penghemat baterai") {
+            try {
+                if (izinBaterai) ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                else buka(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            } catch (_: Exception) {
+                buka(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            }
+        }
+        // khusus Redmi/Xiaomi: statusnya tidak bisa dicek, jadi tanpa tanda ✓
+        if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) {
+            Tombol("Aktifkan autostart") {
+                val autostart = Intent().setClassName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+                runCatching { ctx.startActivity(autostart) }
+                    .onFailure { buka(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) }
+            }
+            Tombol("Izinkan muncul di layar kunci") {
+                val lain = Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                    .putExtra("extra_pkgname", ctx.packageName)
+                runCatching { ctx.startActivity(lain) }
+                    .onFailure { buka(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) }
+            }
         }
         Tombol("Tes alarm sekarang") {
             AlarmState.aktif = null
