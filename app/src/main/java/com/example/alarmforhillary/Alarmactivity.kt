@@ -237,7 +237,7 @@ fun RingStage(onStart: () -> Unit) {
         listOf("alarm", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5", "alarm6", "alarm7", "alarm8", "alarm9") // nama foto tanpa .jpg
             .map { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }
             .filter { it != 0 }
-            .randomOrNull() ?: R.drawable.foto6
+            .randomOrNull() ?: R.drawable.alarm
     }
     Image(
         painter = painterResource(foto),
