@@ -323,8 +323,42 @@ private fun KartuTema(i: Int, modifier: Modifier) {
 }
 
 @Composable
+private fun PengaturanTema(onKembali: () -> Unit) {
+    val ctx = LocalContext.current
+    BackHandler(onBack = onKembali)
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding()
+            .verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        TextButton(onClick = onKembali) { Text("← Kembali") }
+        Text("Tema", fontWeight = FontWeight.Bold, color = Tinta)
+        DAFTAR_TEMA.indices.chunked(2).forEach { baris ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                baris.forEach { KartuTema(it, Modifier.weight(1f)) }
+                if (baris.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Text("Efek", fontWeight = FontWeight.Bold, color = Tinta)
+        DAFTAR_EFEK.indices.chunked(2).forEach { baris ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                baris.forEach { i ->
+                    Tombol(DAFTAR_EFEK[i], Modifier.weight(1f), efekAktif == i) { pakaiEfek(ctx, i) }
+                }
+                if (baris.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
 private fun Pengaturan(onKembali: () -> Unit) {
     val ctx = LocalContext.current
+    var bukaTema by remember { mutableStateOf(false) }
+    if (bukaTema) {
+        PengaturanTema { bukaTema = false }
+        return
+    }
     val izin = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     fun buka(aksi: String) = ctx.startActivity(Intent(aksi, Uri.parse("package:${ctx.packageName}")))
     BackHandler(onBack = onKembali)
@@ -354,22 +388,7 @@ private fun Pengaturan(onKembali: () -> Unit) {
     ) {
         TextButton(onClick = onKembali) { Text("← Kembali") }
         Text("Pengaturan", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Tinta)
-        Text("Tema", fontWeight = FontWeight.Bold, color = Tinta)
-        DAFTAR_TEMA.indices.chunked(2).forEach { baris ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                baris.forEach { KartuTema(it, Modifier.weight(1f)) }
-                if (baris.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-        Text("Efek", fontWeight = FontWeight.Bold, color = Tinta)
-        DAFTAR_EFEK.indices.chunked(2).forEach { baris ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                baris.forEach { i ->
-                    Tombol(DAFTAR_EFEK[i], Modifier.weight(1f), efekAktif == i) { pakaiEfek(ctx, i) }
-                }
-                if (baris.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        Tombol("🎨 Tema dan efek") { bukaTema = true }
         Text("Izin dan tes", fontWeight = FontWeight.Bold, color = Tinta)
         Tombol((if (izinDasar) "✓ " else "") + "Izinkan notifikasi, kamera, mic") {
             val daftar = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)

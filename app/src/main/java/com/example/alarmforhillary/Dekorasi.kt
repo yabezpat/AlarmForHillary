@@ -266,7 +266,19 @@ fun Kejutan() {
     LaunchedEffect(efekAktif) {
         maju.snapTo(0f)
         while (true) {
-            delay(Random.nextLong(5000, 11001))
+            val (minimal, maksimal) = when (efekAktif) {
+                1 -> 5333L to 10000L   // Salju
+                2 -> 3333L to 6666L    // Gelembung
+                3 -> 5333L to 10000L   // Sakura
+                4 -> 6000L to 9500L   // Kunang-kunang
+                5 -> 6000L to 9500L   // Hati
+                6 -> 6000L to 9500L   // Hujan
+                7 -> 6000L to 9500L   // Bintang
+                8 -> 5333L to 10000L   // Daun
+                9 -> 5333L to 10000L   // Kupu-kupu
+                else -> 6000L to 9500L // Burung
+            }
+            delay(Random.nextLong(minimal, maksimal + 1))
             muncul = Random.nextBoolean()
             kolom = 0.12f + 0.76f * Random.nextFloat()
             benih = Random.nextInt(1_000_000)
