@@ -136,10 +136,13 @@ fun AlarmScreen(activity: ComponentActivity) {
     val ringing by AlarmState.ringing.collectAsState()
     val stage by AlarmState.stage.collectAsState()
     var selesai by remember { mutableStateOf(false) }
+    var pindah by remember { mutableStateOf(false) } // layar memutih menuju halaman akhir
+    val putih by animateFloatAsState(if (pindah && !selesai) 1f else 0f, tween(900), label = "putih")
 
     LaunchedEffect(ringing) {
         if (ringing) {
             selesai = false
+            pindah = false
         } else if (!selesai) {
             try { activity.stopLockTask() } catch (_: Exception) { }
             activity.finishAndRemoveTask()
@@ -154,12 +157,19 @@ fun AlarmScreen(activity: ComponentActivity) {
     fun keQuiz() {
         AlarmState.quizIndex = Random.nextInt(QuizData.items.size)
         AlarmState.stage.value = Stage.QUIZ
-        AlarmService.sendSong(activity, 2)
+        AlarmService.sendSong(activity, if (santai) 2 else 3)
     }
 
     fun tuntas() {
         selesai = true
         AlarmService.sendStop(activity)
+    }
+
+    LaunchedEffect(pindah) {
+        if (pindah && !selesai) {
+            delay(1000)
+            tuntas()
+        }
     }
 
     // latar dan efek di belakang; dimatikan saat surat tahun baru dibaca
@@ -182,7 +192,7 @@ fun AlarmScreen(activity: ComponentActivity) {
                 style = if (ringkas) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displayLarge)
             if (!ringkas) Text("Yok Cemangatt Leri", color = Color.White)
             if (stage != Stage.RING) {
-                val ke = if (santai) 1 else when (stage) { Stage.TYPING -> 1; Stage.QUIZ -> 2; Stage.SCAN -> 3; else -> 4 }
+                val ke = if (santai) 1 else when (stage) { Stage.TYPING -> 1; Stage.SCAN -> 2; Stage.VOICE -> 3; else -> 4 }
                 val total = if (santai) 1 else 4
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in 1..total) Box(Modifier.size(if (i == ke) 28.dp else 10.dp, 10.dp)
@@ -198,18 +208,17 @@ fun AlarmScreen(activity: ComponentActivity) {
                 ) {
                     when (stage) {
                         Stage.RING -> RingStage { if (santai) { keQuiz() } else { AlarmState.stage.value = Stage.TYPING } }
-                        Stage.TYPING -> TypingStage { keQuiz() }
-                        Stage.QUIZ -> QuizStage {
-                            if (santai) tuntas() else {
-                                AlarmState.stage.value = Stage.SCAN
-                                AlarmService.sendSong(activity, 3)
-                            }
+                        // urutan: ketik, selfie, suara, lalu amplop berisi kuis
+                        Stage.TYPING -> TypingStage {
+                            AlarmState.stage.value = Stage.SCAN
+                            AlarmService.sendSong(activity, 2)
                         }
                         Stage.SCAN -> SelfieStage {
                             AlarmState.stage.value = Stage.VOICE
-                            AlarmService.sendSong(activity, 3, duck = true)
+                            AlarmService.sendSong(activity, 2, duck = true)
                         }
-                        Stage.VOICE -> VoiceStage { tuntas() }
+                        Stage.VOICE -> VoiceStage { keQuiz() }
+                        Stage.QUIZ -> QuizStage { pindah = true }
                     }
                 }
             }
@@ -217,6 +226,7 @@ fun AlarmScreen(activity: ComponentActivity) {
         }
     }
     if (selesai && hariTahunBaru()) KembangApi()
+    if (putih > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = putih)))
 }
 
 /* ===================== Tahap 0: layar alarm berbunyi ===================== */
@@ -242,52 +252,64 @@ fun RingStage(onStart: () -> Unit) {
 @Composable
 fun TypingStage(onDone: () -> Unit) {
     val kalimat = remember { KALIMAT_KETIK.random() } // diacak tiap alarm
-    Text("Ketik kalimat ini!", style = MaterialTheme.typography.titleLarge)
-    var progres by remember { mutableStateOf(0f) }
-    ApiSemangat(progres)
-    Text(kalimat, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    NoPasteField(kalimat, onDone, onProgres = { progres = it })
-}
-
-/* ===================== Misi 2: quiz ===================== */
-@Composable
-fun QuizStage(onDone: () -> Unit) {
-    val quiz = QuizData.items[AlarmState.quizIndex.coerceIn(0, QuizData.items.lastIndex)]
-    var answer by remember { mutableStateOf("") }
-    var feedback by remember { mutableStateOf("") }
-    var correct by remember { mutableStateOf(false) }
-
-    LaunchedEffect(correct) {
-        if (correct) {
-            delay(1500)
+    var ketik by remember { mutableStateOf("") }
+    var selesai by remember { mutableStateOf(false) }
+    LaunchedEffect(selesai) {
+        if (selesai) {
+            delay(1800) // beri waktu untuk serpihan dan "Yeyyy!"
             onDone()
         }
     }
+    val progres = hurufBenar(kalimat, ketik).toFloat() / rapikan(kalimat).length.coerceAtLeast(1)
 
-    Text("Sekarang Quiz!", style = MaterialTheme.typography.titleLarge)
-    KartuBalik(quiz.question, correct)
-    OutlinedTextField(
-        value = answer,
-        onValueChange = { answer = it },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("Jawab di sini beb...") },
-        enabled = !correct
-    )
-    Button(
-        enabled = !correct,
-        onClick = {
+    Text("Ketik kalimat ini!", style = MaterialTheme.typography.titleLarge)
+    KucingJalan(progres, selesai)
+    Text(warnaKetikan(kalimat, ketik), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    NoPasteField(kalimat, { selesai = true }, onKetik = { ketik = it })
+    if (selesai) Text("Yeyyy!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+}
+
+/* ===================== Misi 4: amplop berisi kuis ===================== */
+@Composable
+fun QuizStage(onDone: () -> Unit) {
+    val quiz = QuizData.items[AlarmState.quizIndex.coerceIn(0, QuizData.items.lastIndex)]
+    val manis = remember { KALIMAT_MANIS.random() }
+    var answer by remember { mutableStateOf("") }
+    var feedback by remember { mutableStateOf("") }
+    var correct by remember { mutableStateOf(false) }
+    var bolehLanjut by remember { mutableStateOf(false) }
+
+    LaunchedEffect(correct) {
+        if (correct) {
+            delay(1800) // tunggu amplop selesai terbuka
+            bolehLanjut = true
+        }
+    }
+
+    Text("Buka amplopnya!", style = MaterialTheme.typography.titleLarge)
+    Amplop(correct, manis)
+    if (!correct) {
+        Text(quiz.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center)
+        OutlinedTextField(
+            value = answer,
+            onValueChange = { answer = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Jawab di sini beb...") }
+        )
+        Button(onClick = {
             if (quiz.answers.any { it.equals(answer.trim(), ignoreCase = true) }) {
-                feedback = "NAIZ COCOKS"
                 correct = true
             } else {
                 feedback = quiz.wrongText
                 answer = ""
             }
+        }) { Text("JAWAB") }
+        if (feedback.isNotEmpty()) {
+            Text(feedback, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         }
-    ) { Text("JAWAB") }
-    if (feedback.isNotEmpty()) {
-        Text(feedback, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
+    if (bolehLanjut) Button(onClick = onDone) { Text("Lanjut") }
 }
 
 /* ===================== Misi 3: selfie, harus melek dulu ===================== */
