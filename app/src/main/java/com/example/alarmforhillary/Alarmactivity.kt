@@ -243,8 +243,10 @@ fun RingStage(onStart: () -> Unit) {
 fun TypingStage(onDone: () -> Unit) {
     val kalimat = remember { KALIMAT_KETIK.random() } // diacak tiap alarm
     Text("Ketik kalimat ini!", style = MaterialTheme.typography.titleLarge)
+    var progres by remember { mutableStateOf(0f) }
+    ApiSemangat(progres)
     Text(kalimat, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    NoPasteField(kalimat, onDone)
+    NoPasteField(kalimat, onDone, onProgres = { progres = it })
 }
 
 /* ===================== Misi 2: quiz ===================== */
@@ -263,7 +265,7 @@ fun QuizStage(onDone: () -> Unit) {
     }
 
     Text("Sekarang Quiz!", style = MaterialTheme.typography.titleLarge)
-    Text(quiz.question, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    KartuBalik(quiz.question, correct)
     OutlinedTextField(
         value = answer,
         onValueChange = { answer = it },

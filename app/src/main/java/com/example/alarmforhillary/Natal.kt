@@ -93,7 +93,7 @@ fun Progres(stage: Stage) {
 
 /** Kolom ketik anti-paste. */
 @Composable
-fun NoPasteField(target: String, onDone: () -> Unit) {
+fun NoPasteField(target: String, onDone: () -> Unit, onProgres: (Float) -> Unit = {}) {
     var text by remember { mutableStateOf("") }
     OutlinedTextField(
         value = text,
@@ -103,7 +103,12 @@ fun NoPasteField(target: String, onDone: () -> Unit) {
                 // koma dan tanda baca lain tidak wajib diketik
                 fun bersih(s: String) = s.lowercase().filter { c -> c.isLetterOrDigit() || c == ' ' }
                     .split(" ").filter { kata -> kata.isNotEmpty() }.joinToString(" ")
-                if (bersih(it) == bersih(target)) onDone()
+                val ketik = bersih(it)
+                val asli = bersih(target)
+                val cocok = ketik.commonPrefixWith(asli).length
+                // huruf yang salah bikin apinya mengecil
+                onProgres(((cocok - (ketik.length - cocok)).toFloat() / asli.length.coerceAtLeast(1)).coerceIn(0f, 1f))
+                if (ketik == asli) onDone()
             }
         },
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
