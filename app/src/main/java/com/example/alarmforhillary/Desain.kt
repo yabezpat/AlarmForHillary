@@ -181,7 +181,7 @@ private fun Beranda(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Selamat $salam,", color = Tinta)
-                    Text(if (temaAktif == 0) "Queen Leri 🎄" else "Queen Leri", fontSize = 30.sp, lineHeight = 38.sp,
+                    Text("Queen Leri", fontSize = 30.sp, lineHeight = 38.sp,
                         fontWeight = FontWeight.ExtraBold, color = Tinta)
                 }
                 TombolBulat("📷", "Kamera") { bukaKamera = true }
@@ -329,6 +329,24 @@ private fun Pengaturan(onKembali: () -> Unit) {
     fun buka(aksi: String) = ctx.startActivity(Intent(aksi, Uri.parse("package:${ctx.packageName}")))
     BackHandler(onBack = onKembali)
 
+    // cek izin tiap detik, supaya ✓ muncul setelah balik dari pengaturan HP
+    var cek by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); cek++ } }
+    fun boleh(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(ctx, p) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    val izinDasar = remember(cek) {
+        boleh(Manifest.permission.CAMERA) && boleh(Manifest.permission.RECORD_AUDIO) &&
+                (Build.VERSION.SDK_INT < 33 || boleh(Manifest.permission.POST_NOTIFICATIONS))
+    }
+    val izinAlarm = remember(cek) {
+        Build.VERSION.SDK_INT < 31 ||
+                ctx.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
+    }
+    val izinLayar = remember(cek) {
+        Build.VERSION.SDK_INT < 34 ||
+                ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+    }
+
     Column(
         Modifier.fillMaxSize().safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(24.dp),
@@ -353,15 +371,15 @@ private fun Pengaturan(onKembali: () -> Unit) {
             }
         }
         Text("Izin dan tes", fontWeight = FontWeight.Bold, color = Tinta)
-        Tombol("Izinkan notifikasi, kamera, mic") {
+        Tombol((if (izinDasar) "✓ " else "") + "Izinkan notifikasi, kamera, mic") {
             val daftar = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) daftar.add(Manifest.permission.POST_NOTIFICATIONS)
             izin.launch(daftar.toTypedArray())
         }
-        Tombol("Izinkan alarm tepat waktu") {
+        Tombol((if (izinAlarm) "✓ " else "") + "Izinkan alarm tepat waktu") {
             if (Build.VERSION.SDK_INT >= 31) buka(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
         }
-        Tombol("Izinkan tampil layar penuh") {
+        Tombol((if (izinLayar) "✓ " else "") + "Izinkan tampil layar penuh") {
             if (Build.VERSION.SDK_INT >= 34) buka(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
         }
         Tombol("Tes alarm sekarang") {

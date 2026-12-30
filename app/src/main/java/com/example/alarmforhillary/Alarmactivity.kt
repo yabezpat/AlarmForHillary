@@ -176,8 +176,10 @@ fun AlarmScreen(activity: ComponentActivity) {
             Penutup { activity.finishAndRemoveTask() }
         } else {
             Text(aktif?.nama ?: "Alarm", color = Kuning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-            Text(jam, color = Color.White, style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.ExtraBold)
-            Text("Yok Cemangatt Leri", color = Color.White)
+            val ringkas = stage == Stage.SCAN // saat misi foto, judul diperkecil
+            Text(jam, color = Color.White, fontWeight = FontWeight.ExtraBold,
+                style = if (ringkas) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displayLarge)
+            if (!ringkas) Text("Yok Cemangatt Leri", color = Color.White)
             if (stage != Stage.RING) {
                 val ke = if (santai) 1 else when (stage) { Stage.TYPING -> 1; Stage.QUIZ -> 2; Stage.SCAN -> 3; else -> 4 }
                 val total = if (santai) 1 else 4
@@ -380,7 +382,7 @@ fun SelfieCamera(melek: Boolean?, onMata: (Boolean?) -> Unit, onStatus: (String)
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(RASIO_BINGKAI).clip(RoundedCornerShape(22.dp))) {
+        Box(Modifier.fillMaxWidth(0.82f).aspectRatio(RASIO_BINGKAI).clip(RoundedCornerShape(22.dp))) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize().clipToBounds())
             BingkaiTema(wajah, Modifier.fillMaxSize())
             if (terangKilat > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = terangKilat)))
