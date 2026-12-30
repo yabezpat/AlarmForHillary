@@ -448,7 +448,7 @@ fun pantauMata(
                         val hidung = wajah.getLandmark(FaceLandmark.NOSE_BASE)?.position
                         onWajah(Wajah(lebar, tinggi, kotak.exactCenterX(), kotak.top.toFloat(), kotak.width().toFloat(),
                             hidung?.x ?: kotak.exactCenterX(),
-                            (hidung?.y ?: (kotak.top + kotak.height() * 0.62f)) - kotak.height() * 0.04f))
+                            (hidung?.y ?: (kotak.top + kotak.height() * 0.62f)) - kotak.height() * 0.04f, wajah.headEulerAngleZ))
                         val p = minOf(wajah.leftEyeOpenProbability ?: 0f, wajah.rightEyeOpenProbability ?: 0f)
                         skor = if (skor == 0f) p else skor * 0.6f + p * 0.4f // diratakan supaya tidak kedip-kedip
                         val sekarang = System.currentTimeMillis()

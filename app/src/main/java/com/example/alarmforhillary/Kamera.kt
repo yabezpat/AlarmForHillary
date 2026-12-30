@@ -60,7 +60,7 @@ private fun ColumnScope.IsiKamera() {
     val activity = LocalActivity.current as ComponentActivity
     val scope = rememberCoroutineScope()
     var pilihBingkai by remember { mutableIntStateOf(temaAktif) }
-    var rusa by remember { mutableStateOf(false) }
+    var rusa by remember { mutableStateOf(true) } // efek di wajah sesuai bingkai
     var depan by remember { mutableStateOf(true) }
     var wajah by remember { mutableStateOf<Wajah?>(null) }
     var status by remember { mutableStateOf("") }
@@ -85,8 +85,8 @@ private fun ColumnScope.IsiKamera() {
         // overlay dibuat untuk kamera depan (dicerminkan), jadi kamera belakang dibalik lagi
         pantauMata(analisis, detektor, utama, {}, { w ->
             wajah = if (depan || w == null) w
-            else w.copy(tengahX = w.lebarGambar - w.tengahX, hidungX = w.lebarGambar - w.hidungX)
-        }, { status = "Filter rusa lagi bermasalah." })
+            else w.copy(tengahX = w.lebarGambar - w.tengahX, hidungX = w.lebarGambar - w.hidungX, miring = -w.miring)
+        }, { status = "Filter wajah lagi bermasalah." })
 
         val future = ProcessCameraProvider.getInstance(activity)
         var ditutup = false
@@ -137,7 +137,7 @@ private fun ColumnScope.IsiKamera() {
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(rusa, { rusa = !rusa }, { Text("Filter rusa", color = if (rusa) Tinta else Kuning) })
+        FilterChip(rusa, { rusa = !rusa }, { Text("Filter wajah", color = if (rusa) Tinta else Kuning) })
         TextButton(onClick = { depan = !depan }) { Text("🔄 Balik", color = Kuning) }
     }
     if (status.isNotEmpty()) Text(status, color = Kuning)
